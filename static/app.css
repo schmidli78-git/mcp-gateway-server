@@ -1,0 +1,3204 @@
+/* ==========================================================================
+   MCP Gateway — zentrale Stylesheet (Phase 7)
+   Kein <style>-Block, keine style-Attribute mehr. Alle Farben über
+   Theme-Variablen (html[data-theme=...]), Radien und Abstände hier.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Allgemeine Hilfsklassen
+   -------------------------------------------------------------------------- */
+.hidden { display: none !important; }
+
+/* --------------------------------------------------------------------------
+   Theme-Variablen (Pflicht-Tokens pro Theme)
+   -------------------------------------------------------------------------- */
+html[data-theme="dark"] {
+  --bg: #121721;
+  --surface: #282d38;
+  --surface-title: #13233b;
+  --surface-section: #0f1b2e;
+  --field: #2f3542;
+  --border: #3a4150;
+  --text: #c5c9d3;
+  --muted: #9aa1ae;
+  --primary: #4d8fd6;
+  --primary-contrast: #ffffff;
+  --nav-active-bg: #33465e;
+  --button-bg: #1f3350;
+  --button-border: #2f4a70;
+  --success: #3fb950;
+  --warn: #d29922;
+  --danger: #f0555d;
+  --focus-ring: #6cb2ff;
+  --overlay: rgba(0, 0, 0, 0.6);
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+html[data-theme="light"] {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-title: #e8eef7;
+  --surface-section: #dce6f2;
+  --field: #eef1f5;
+  --border: #d0d7de;
+  --text: #1f2328;
+  --muted: #57606a;
+  --primary: #0969da;
+  --primary-contrast: #ffffff;
+  --nav-active-bg: #dde7f3;
+  --button-bg: #d5dce4;
+  --button-border: #b8c4d1;
+  --success: #1a7f37;
+  --warn: #9a6700;
+  --danger: #cf222e;
+  --focus-ring: #0969da;
+  --overlay: rgba(15, 23, 42, 0.5);
+  --shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+html[data-theme="ocean"] {
+  --bg: #0a1929;
+  --surface: #132f4c;
+  --surface-title: #0d2a4a;
+  --surface-section: #081c33;
+  --field: #1e4976;
+  --border: #2a5a8c;
+  --text: #e3f2fd;
+  --muted: #9fc3ee;
+  --primary: #4fc3f7;
+  --primary-contrast: #06263e;
+  --nav-active-bg: #1d4a75;
+  --button-bg: #0d2a4a;
+  --button-border: #2a5a8c;
+  --success: #4caf50;
+  --warn: #ffb74d;
+  --danger: #ef5350;
+  --focus-ring: #4fc3f7;
+  --overlay: rgba(2, 12, 27, 0.65);
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+html[data-theme="forest"] {
+  --bg: #10231a;
+  --surface: #1c3a2a;
+  --surface-title: #143024;
+  --surface-section: #0d2418;
+  --field: #2c5138;
+  --border: #3a6b4a;
+  --text: #e8f5e9;
+  --muted: #a5d6a7;
+  --primary: #66bb6a;
+  --primary-contrast: #0c2413;
+  --nav-active-bg: #2e5c40;
+  --button-bg: #12281c;
+  --button-border: #3a6b4a;
+  --success: #66bb6a;
+  --warn: #ffca28;
+  --danger: #ef5350;
+  --focus-ring: #81c784;
+  --overlay: rgba(4, 20, 12, 0.65);
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+html[data-theme="sunset"] {
+  --bg: #2a1a17;
+  --surface: #4e342e;
+  --surface-title: #3e2723;
+  --surface-section: #2c1a15;
+  --field: #5d4037;
+  --border: #6d4c41;
+  --text: #fff3e0;
+  --muted: #ffab91;
+  --primary: #ff8a65;
+  --primary-contrast: #3e2723;
+  --nav-active-bg: #5a3a30;
+  --button-bg: #33201b;
+  --button-border: #6d4c41;
+  --success: #81c784;
+  --warn: #ffb74d;
+  --danger: #ef5350;
+  --focus-ring: #ff8a65;
+  --overlay: rgba(20, 8, 5, 0.65);
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+/* "auto" folgt prefers-color-scheme */
+html[data-theme="auto"] {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-title: #e8eef7;
+  --surface-section: #dce6f2;
+  --field: #eef1f5;
+  --border: #d0d7de;
+  --text: #1f2328;
+  --muted: #57606a;
+  --primary: #0969da;
+  --primary-contrast: #ffffff;
+  --nav-active-bg: #dde7f3;
+  --button-bg: #d5dce4;
+  --button-border: #b8c4d1;
+  --success: #1a7f37;
+  --warn: #9a6700;
+  --danger: #cf222e;
+  --focus-ring: #0969da;
+  --overlay: rgba(15, 23, 42, 0.5);
+  --shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+@media (prefers-color-scheme: dark) {
+  html[data-theme="auto"] {
+    --bg: #121721;
+    --surface: #282d38;
+    --surface-title: #13233b;
+    --surface-section: #0f1b2e;
+    --field: #2f3542;
+    --border: #3a4150;
+    --text: #c5c9d3;
+    --muted: #9aa1ae;
+    --primary: #4d8fd6;
+    --primary-contrast: #ffffff;
+    --nav-active-bg: #33465e;
+    --button-bg: #1f3350;
+    --button-border: #2f4a70;
+    --success: #3fb950;
+    --warn: #d29922;
+    --danger: #f0555d;
+    --focus-ring: #6cb2ff;
+    --overlay: rgba(0, 0, 0, 0.6);
+    --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Basis
+   -------------------------------------------------------------------------- */
+* { box-sizing: border-box; }
+
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  transition: background 0.2s, color 0.2s;
+  min-height: 100dvh;
+}
+
+/* "Zum Inhalt springen" — nur bei Fokus sichtbar */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 2000;
+  background: var(--button-bg);
+  color: var(--text);
+  padding: 0.6rem 1rem;
+  border-radius: 6px;
+  border: 1px solid var(--button-border);
+}
+.skip-link:focus {
+  left: 0.5rem;
+  top: 0.5rem;
+}
+
+/* Icon-Sprite: Symbole sind 20x20, Linienstil 1.5 */
+.svg-sprite { display: none; }
+.icon {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+/* --------------------------------------------------------------------------
+   Layout: Sidebar + Inhaltsbereich
+   -------------------------------------------------------------------------- */
+.app-layout {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  padding: 1rem;
+  max-width: 1600px;
+  margin: 0 auto;
+}
+
+/* Sidebar als abgerundete Karte */
+.sidebar {
+  flex: 0 0 260px;
+  background: var(--surface);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  position: sticky;
+  top: 1rem;
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  transition: width 0.2s ease, flex-basis 0.2s ease;
+}
+
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.9rem 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+/* Title-Element entfernt (kein "MCP"/"NAVIGATION"-Text mehr) —
+   Regel bleibt für Abwärtskompatibilität, ist aber ungenutzt. */
+.sidebar-title {
+  display: none;
+}
+
+.nav-list {
+  list-style: none;
+  padding: 0.5rem;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.6rem 0.8rem;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.95rem;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  min-height: 44px;
+}
+.nav-item:hover { background: var(--nav-active-bg); }
+.nav-item .nav-label { flex: 1; white-space: nowrap; overflow: hidden; }
+.nav-item .nav-chevron { display: none; }
+.nav-item[aria-current="page"] {
+  background: var(--nav-active-bg);
+  font-weight: 600;
+}
+.nav-item[aria-current="page"] .nav-chevron {
+  display: inline-block;
+  transform: rotate(90deg);
+}
+
+.nav-spacer { flex: 1; }
+
+/* --------------------------------------------------------------------------
+   Nav-Profile: klappbare Gruppen (analog zum Server-Baum)
+   -------------------------------------------------------------------------- */
+.nav-profile-group { margin-bottom: 0.2rem; }
+.nav-profile-toggle .nav-chevron { display: inline-block; transform: rotate(0deg); transition: transform 0.15s; }
+.nav-profile-toggle[aria-expanded="true"] .nav-chevron { transform: rotate(90deg); }
+.nav-sublist {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 0.3rem 1.2rem;
+}
+.nav-subitem {
+  font-size: 0.88rem;
+  min-height: 38px;
+  padding: 0.4rem 0.6rem;
+}
+/* Mehr Abstand zwischen '+'-Icon (Profil anlegen) und erstem Profil */
+#add-nav-profile-btn {
+  margin-bottom: 0.6rem;
+}
+/* Untergeordnete Profileintraege: Icon + Text dunkelblau */
+.nav-subitem.nav-subitem-profile,
+.nav-subitem.nav-subitem-profile .icon,
+.nav-subitem.nav-subitem-profile .nav-label {
+  color: #0969da;
+}
+/* Edit/Delete-Icons im Top-Header (Tab-Reihe) der Profilseite */
+.nav-profile-actions {
+  display: flex;
+  gap: 0.2rem;
+  margin-left: auto;
+  align-items: center;
+  padding: 0;
+}
+
+/* Startseite: 2 transparente Boxen nebeneinander */
+.home-columns {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+}
+.home-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+/* Transparente Boxen (kein surface-Hintergrund, keine Schatten) */
+.home-box {
+  background: transparent;
+  box-shadow: none;
+  border: 1px solid var(--border);
+  margin-bottom: 0;
+}
+.home-box .card-header {
+  background: transparent;
+}
+.home-steps-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.home-steps-table td {
+  padding: 0.35rem 0.5rem 0.35rem 0;
+  vertical-align: middle;
+}
+.home-steps-table td:first-child { width: 100%; }
+.home-step-status {
+  text-align: center;
+  white-space: nowrap;
+}
+.home-step-link {
+  background: none;
+  border: none;
+  color: var(--primary);
+  cursor: pointer;
+  text-align: left;
+  font-size: 0.95rem;
+  padding: 0.2rem 0;
+  text-decoration: underline;
+}
+.home-step-link:hover { color: var(--text); }
+/* Status-Symbole: grüner Haken / rotes X */
+.step-ok, .step-missing {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.step-ok .icon { color: var(--success); }
+.step-missing .icon { color: var(--danger); }
+.home-server-block {
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.home-server-block:last-of-type { border-bottom: none; }
+.home-server-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.3rem;
+}
+.home-server-name { font-weight: 600; }
+.home-server-status { font-size: 0.85rem; }
+.home-server-status.status-running { color: var(--success); }
+.home-server-status.status-stopped { color: var(--muted); }
+.home-server-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.15rem 0;
+}
+.home-server-label { color: var(--muted); font-size: 0.9rem; }
+.home-server-value { font-size: 0.9rem; }
+.home-server-link { color: var(--primary); text-decoration: underline; }
+.home-server-link:hover { color: var(--text); }
+.home-server-foot {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 0.5rem;
+  margin-top: 0.3rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.9rem;
+}
+
+/* Skills-Box (System → Assistent): Detail-Panel wie LLM-Profile */
+.skill-detail-panel {
+  margin: 0.5rem 0 1rem;
+  padding: 0.8rem 1rem;
+}
+.skill-body-text {
+  white-space: pre-wrap;
+  font-size: 0.85rem;
+  background: var(--field);
+  border-radius: 6px;
+  padding: 0.6rem;
+  max-height: 300px;
+  overflow: auto;
+  margin: 0;
+}
+.skill-modes { margin-left: auto; }
+@media (max-width: 767px) {
+  .home-columns { flex-direction: column; }
+}
+
+/* Icon-Auswahl im Profil-Modal (Anlegen/Bearbeiten) */
+.navp-icon-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.8rem;
+}
+.navp-icon-opt {
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  padding: 0;
+}
+.navp-icon-opt:hover { background: var(--nav-active-bg); }
+.navp-icon-opt.selected {
+  border-color: var(--primary);
+  background: var(--nav-active-bg);
+  color: var(--primary);
+}
+.navp-icon-opt .icon { width: 20px; height: 20px; }
+
+/* Vorbedingungs-Hinweise (Startseite, Profilseiten, System → Assistent) */
+.hint-box {
+  padding: 0.7rem 1rem;
+  margin-bottom: 0.75rem;
+  border-radius: 8px;
+  border: 1px solid var(--warn);
+  background: var(--surface-section);
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+/* Nav-Profil-Seiten: Subpages wie system-subpage */
+.nav-profile-subpage { display: none; }
+.nav-profile-subpage.active { display: block; }
+
+/* Schließen-Button im Drawer (nur mobil sichtbar).
+   Spezifischer als .icon-btn, damit display:none gewinnt. */
+button.drawer-close-btn { display: none; }
+@media (max-width: 767px) {
+  button.drawer-close-btn { display: inline-flex; }
+}
+
+/* Eingeklappte Sidebar (ab 768 px): schmale Icon-Leiste */
+@media (min-width: 768px) {
+  .sidebar.collapsed {
+    flex-basis: 64px;
+  }
+  .sidebar.collapsed .sidebar-title,
+  .sidebar.collapsed .nav-label,
+  .sidebar.collapsed .nav-chevron {
+    display: none;
+  }
+  .sidebar.collapsed .nav-item {
+    justify-content: center;
+    padding: 0.6rem;
+  }
+  .sidebar.collapsed .sidebar-header {
+    justify-content: center;
+    padding: 0.9rem 0.4rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar, .nav-item, .drawer-backdrop { transition: none; }
+}
+
+/* --------------------------------------------------------------------------
+   Inhaltsbereich
+   -------------------------------------------------------------------------- */
+.content {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Titel-Karte: nur der Name der aktuellen Seite */
+.title-card {
+  background: var(--surface-title);
+  border-radius: 12px;
+  padding: 1rem 1.2rem;
+  margin-bottom: 1rem;
+  box-shadow: var(--shadow);
+}
+.title-card h1 {
+  margin: 0;
+  font-size: 1.3rem;
+  color: var(--text);
+}
+
+.page { display: none; }
+.page.active { display: block; }
+
+/* --------------------------------------------------------------------------
+   Karten mit abgesetzter Kopfzeile
+   -------------------------------------------------------------------------- */
+.card,
+.settings-section,
+.help-section {
+  background: var(--surface);
+  border-radius: 12px;
+  margin-bottom: 1rem;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.card-header {
+  background: var(--surface-section);
+  border-radius: 10px;
+  margin: 0.8rem;
+  padding: 0.7rem 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.card-header h2,
+.card-header h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.card-header .subtitle {
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-weight: normal;
+}
+.card-header .header-spacer {
+  margin-left: auto;
+}
+.card-body {
+  padding: 0.4rem 1.2rem 1.2rem;
+}
+.card-body > :first-child { margin-top: 0; }
+
+/* Trennlinien innerhalb von Karten (früher <hr>-Elemente) */
+.card-divider {
+  border: none;
+  border-bottom: 1px solid var(--border);
+  margin: 0.8rem 0;
+  width: 100%;
+}
+
+/* --------------------------------------------------------------------------
+   Statusleiste (Home)
+   -------------------------------------------------------------------------- */
+.status-bar {
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 0.8rem 1.2rem;
+  margin-bottom: 1rem;
+  box-shadow: var(--shadow);
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  flex-wrap: wrap;
+  font-size: 0.95rem;
+}
+.status-bar .stat { display: flex; align-items: center; gap: 0.5rem; }
+.status-bar .stat strong { font-size: 1.2rem; }
+.stat-time { margin-left: auto; color: var(--muted); font-size: 0.85rem; }
+
+.status-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.status-dot.connected { background: var(--success); }
+.status-dot.error { background: var(--danger); }
+.status-dot.disabled,
+.status-dot.not-connected { background: var(--muted); opacity: 0.4; }
+
+.status-ok { color: var(--success); }
+.status-warn { color: var(--danger); }
+
+/* --------------------------------------------------------------------------
+   Formularfelder: Label über dem Feld, gefüllt, kein Rand, Radius 6 px
+   -------------------------------------------------------------------------- */
+input[type="text"],
+input[type="password"],
+input[type="number"],
+input:not([type]),
+select,
+textarea {
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border: none;
+  border-radius: 6px;
+  background: var(--field);
+  color: var(--text);
+  font-size: 16px; /* mind. 16 px verhindert Zoom auf iOS */
+  font-family: inherit;
+}
+input::placeholder,
+textarea::placeholder { color: var(--muted); }
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+input[type="checkbox"] {
+  width: auto;
+  accent-color: var(--primary);
+  margin: 0;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+label {
+  display: block;
+  margin: 0.5rem 0 0.2rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+/* --------------------------------------------------------------------------
+   Buttons im neuen Stil (Hintergrund, Rand, Radius)
+   -------------------------------------------------------------------------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 1rem;
+  border-radius: 8px;
+  border: 1px solid var(--button-border);
+  background: var(--button-bg);
+  color: var(--text);
+  font-size: 0.9rem;
+  cursor: pointer;
+  min-height: 44px;
+  text-decoration: none;
+}
+.btn:hover { background: var(--nav-active-bg); }
+.btn-primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-contrast);
+}
+.btn-primary:hover { background: var(--primary); filter: brightness(1.1); }
+
+/* Icon-Buttons (ersetzen die bisherigen Emoji-Buttons) */
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0.3rem;
+  border-radius: 6px;
+  border: 1px solid var(--button-border);
+  background: var(--button-bg);
+  color: var(--text);
+  min-width: 32px;
+  min-height: 32px;
+}
+.icon-btn .icon {
+  width: 1rem;
+  height: 1rem;
+}
+.icon-btn:hover { background: var(--nav-active-bg); }
+.icon-btn.add { color: var(--success); }
+.icon-btn.del { color: var(--danger); }
+.icon-btn.btn-on { color: var(--success); }
+.icon-btn.btn-off { color: var(--danger); }
+.icon-btn.btn-search { color: var(--warn); }
+.icon-btn.reconnect { color: var(--primary); }
+/* Tool-Server: nur die Power-Icons farbig, der Rest (reconnect,
+   löschen) in weissen Symbolen */
+#settings-system-tool-server .icon-btn.reconnect,
+#settings-system-tool-server .icon-btn.del {
+  color: var(--text);
+}
+
+button:focus-visible,
+a:focus-visible,
+.nav-item:focus-visible,
+.icon-btn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   Tabellen
+   -------------------------------------------------------------------------- */
+.table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+th, td {
+  text-align: left;
+  padding: 0.35rem 0.6rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.9rem;
+}
+th { color: var(--muted); font-weight: 600; }
+
+.tool-table {
+  margin: 0.3rem 0 0.5rem;
+  border-collapse: collapse;
+  background: var(--surface);
+  border-radius: 6px;
+}
+.tool-table th {
+  font-size: 0.75rem;
+  color: var(--text);
+  text-align: left;
+  padding: 0.3rem 0.5rem;
+  background: var(--surface-section);
+  font-weight: 600;
+}
+.tool-table td {
+  font-size: 0.85rem;
+  padding: 0.35rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+.tool-table td:first-child { background: var(--surface-section); }
+.tool-table td:nth-child(3) { background: var(--field); font-size: 0.75rem; font-style: italic; }
+.tool-table .tool-name { color: var(--text); font-weight: 500; white-space: nowrap; }
+.tool-table .tool-desc { color: var(--muted); font-size: 0.8rem; background: var(--surface-section); }
+.tool-table .disabled-tool { color: var(--muted); }
+
+.settings-table {
+  width: 100%;
+  max-width: 400px;
+  border-collapse: collapse;
+}
+.settings-table td {
+  padding: 0.3rem 0.5rem 0.3rem 0;
+  vertical-align: middle;
+  border-bottom: none;
+}
+.settings-table td:first-child { white-space: nowrap; }
+.settings-table input { width: 100%; }
+
+/* Tools- und Log-Tabellen: über die ganze Breite (Phase 8).
+   System → Logs: #system-log-table ebenfalls über die ganze Breite.
+   Spezifität: .settings-table (0,1,0) würde #system-log-table (1,0,0)
+   nicht schlagen — deshalb hier explizit mit .settings-table.
+   Hilfe-API-Tabellen (.help-section .settings-table) ebenfalls über
+   die ganze Breite (specifischer als .help-section .settings-table). */
+#tools-table,
+#log-table,
+.settings-table#system-log-table,
+.settings-table[id^="navp-log-table"],
+.help-section .settings-table,
+#help-api .settings-table {
+  max-width: 100%;
+}
+#tools-table td,
+#log-table td {
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+#tools-table th,
+#log-table th {
+  white-space: nowrap;
+}
+
+/* Tool-Karten wie Server-Karten (Phase 8): eigene Box pro Tool */
+.tool-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.tool-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  background: var(--field);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  min-height: 56px;
+  transition: background 0.15s;
+}
+.tool-card:hover { background: var(--nav-active-bg); }
+.tool-card[aria-expanded="true"] { background: var(--nav-active-bg); }
+/* Aufgeklapptes LLM-Profil: Kopf helleres Blau, Inhalt dunkleres
+   Grau (wie Server-Box) */
+.tool-card.expanded {
+  background: var(--nav-active-bg) !important;
+}
+.llm-edit-panel {
+  background: var(--surface-section);
+}
+
+/* Ausgeklappte Prompts/Resources/Templates: gleiche Farbe wie die
+   aufgeklappten Tool-/Log-Karten (Theme-Variablen) */
+.tool-card.pr-expanded {
+  background: var(--nav-active-bg);
+  border-color: var(--border);
+}
+.tool-card.pr-expanded:hover { background: var(--nav-active-bg); }
+
+/* Ausgeklappte Detail-Bereiche (Tools, Prompts, Resources, Templates):
+   gleiche Farben wie die aufgeklappten Bereiche in Tools/Logs
+   (Theme-Variablen, wie .tool-detail-row td / .log-detail-row td) */
+.tool-expanded-detail {
+  background: var(--surface-section);
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  margin-bottom: 0.5rem;
+}
+.tool-expanded-detail .tool-detail-kv { background: var(--surface); }
+.tool-expanded-detail .tool-detail-schema { background: var(--field); }
+.tool-expanded-detail .prompt-message { background: var(--surface); }
+
+/* Codeblöcke (Schema, Prompt-Nachrichten, Resource-Inhalte) im
+   aufgeklappten Bereich: Theme-Variablen wie in Tools/Logs */
+.pr-detail .tool-detail-schema {
+  background: var(--field);
+  color: var(--text);
+}
+.pr-detail .prompt-message {
+  background: var(--surface);
+}
+.pr-detail .tool-detail-kv {
+  background: var(--surface);
+}
+.pr-detail .resource-content-section { border-top-color: var(--border); }
+.tool-card .tool-name {
+  flex: 1;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tool-card .tool-icon {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+}
+.tool-card .tool-icon .icon {
+  width: 1.1rem;
+  height: 1.1rem;
+  color: var(--muted);
+}
+/* Log-Zeilen: ganze Zeile anklickbar (wie Server-Karten) */
+#log-table .log-row {
+  cursor: pointer;
+  transition: background 0.15s;
+}
+#log-table .log-row:hover {
+  background: var(--nav-active-bg);
+}
+#log-table .log-row[aria-expanded="true"] {
+  background: var(--nav-active-bg);
+}
+.log-msg {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.log-msg-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.log-icon {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+}
+.log-icon .icon {
+  width: 1.1rem;
+  height: 1.1rem;
+  color: var(--muted);
+}
+
+/* --------------------------------------------------------------------------
+   Baum (Tool-Server)
+   -------------------------------------------------------------------------- */
+.tree { list-style: none; padding: 0; margin: 0; }
+.tree > li { margin-bottom: 0.3rem; }
+.tree-node {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: 6px;
+  cursor: pointer;
+  background: var(--field);
+  margin-bottom: 0.3rem;
+}
+.tree-node:hover { background: var(--nav-active-bg); }
+.tree-node .arrow { font-size: 0.8rem; color: var(--muted); width: 1rem; text-align: center; }
+.tree-node .name { font-weight: 600; font-size: 0.95rem; color: var(--text); }
+.tree-node .tool-count { font-size: 0.8rem; color: var(--muted); margin-left: auto; }
+.tree-node .actions { display: flex; gap: 0.2rem; }
+
+.root-add {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+/* --------------------------------------------------------------------------
+   Meta-Tools / verfügbare Tools (Home)
+   -------------------------------------------------------------------------- */
+.meta-tool {
+  padding: 0.5rem;
+  margin: 0.3rem 0;
+  background: var(--surface-section);
+  border-radius: 6px;
+  border-left: 3px solid var(--primary);
+}
+.meta-tool-name { font-weight: 600; font-size: 0.95rem; }
+.meta-tool-desc { font-size: 0.85rem; color: var(--muted); margin-top: 0.2rem; }
+.meta-tool-tools { font-size: 0.85rem; margin-top: 0.2rem; }
+.tool-state-active { color: var(--success); }
+.tool-state-search { color: var(--primary); }
+.count-muted { font-size: 0.75rem; color: var(--muted); }
+
+.tools-stats {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.8rem;
+  flex-wrap: wrap;
+}
+.legend-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 0.3rem;
+}
+.legend-dot.dot-success { background: var(--success); }
+.legend-dot.dot-warn { background: var(--warn); }
+.legend-dot.dot-danger { background: var(--danger); }
+.legend-dot.dot-primary { background: var(--primary); }
+
+/* --------------------------------------------------------------------------
+   Profile
+   -------------------------------------------------------------------------- */
+.profile-row {
+  margin-bottom: 0.3rem;
+  background: var(--surface-section);
+  border-radius: 6px;
+  padding: 0.4rem 0.6rem;
+}
+.profile-row-inner {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.profile-row .name { flex: 1; }
+.profile-row .desc { font-size: 0.8rem; color: var(--muted); }
+.profile-token {
+  display: none;
+  font-size: 0.75rem;
+  max-width: 300px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.profile-token.visible { display: inline-block; }
+.empty-hint { font-size: 0.85rem; color: var(--muted); }
+
+/* --------------------------------------------------------------------------
+   Statistiken
+   -------------------------------------------------------------------------- */
+.stats-cards {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.5rem;
+}
+.stats-cards .stat { font-size: 1.1rem; }
+.stats-cards-inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.stats-cards-group { display: flex; gap: 1rem; flex-wrap: wrap; }
+.stat-strong-primary { color: var(--primary); }
+.stat-strong-success { color: var(--success); }
+.stat-strong-warn { color: var(--warn); }
+.stat-strong-danger { color: var(--danger); }
+
+.stats-row {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.stats-row > .card {
+  flex: 1;
+  min-width: 300px;
+}
+
+.profile-chip {
+  padding: 0.4rem 0.9rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  background: var(--surface-section);
+  border: 1px solid var(--border);
+  color: var(--text);
+  user-select: none;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.profile-chip:hover { background: var(--nav-active-bg); }
+.profile-chip.active {
+  background: var(--primary);
+  color: var(--primary-contrast);
+  border-color: var(--primary);
+}
+.profile-select {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.profile-select-label { font-size: 0.85rem; color: var(--muted); margin-right: 0.3rem; }
+
+/* Appstream-Balken */
+.appstream-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.45rem;
+}
+.appstream-name {
+  width: 150px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.appstream-bar {
+  flex: 1;
+  display: flex;
+  height: 18px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--surface-section);
+  border: 1px solid var(--border);
+}
+.appstream-bar .seg { height: 100%; width: var(--seg-width, 0%); }
+.seg-search { background: var(--warn); }
+.seg-direct { background: var(--primary); }
+.seg-disabled { background: var(--danger); }
+.seg-empty { background: var(--surface-section); }
+.appstream-count {
+  font-size: 0.8rem;
+  color: var(--muted);
+  white-space: nowrap;
+  min-width: 130px;
+  text-align: right;
+}
+.appstream-legend {
+  display: flex;
+  gap: 1rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin-bottom: 0.6rem;
+  flex-wrap: wrap;
+}
+.appstream-legend .swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  margin-right: 0.3rem;
+  vertical-align: middle;
+}
+.swatch.swatch-search { background: var(--warn); }
+.swatch.swatch-direct { background: var(--primary); }
+.swatch.swatch-disabled { background: var(--danger); }
+
+/* Diagramm-Container */
+.chart-box { width: 100%; height: 300px; margin: 0.5rem auto; }
+
+/* --------------------------------------------------------------------------
+   Settings
+   -------------------------------------------------------------------------- */
+.settings-tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+.settings-tab {
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.95rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  user-select: none;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.settings-tab:hover { background: var(--nav-active-bg); }
+.settings-tab.active {
+  background: var(--primary);
+  color: var(--primary-contrast);
+  border-color: var(--primary);
+}
+.settings-subpage { display: none; }
+.settings-subpage.active { display: block; }
+
+/* --------------------------------------------------------------------------
+   Server-Sub-Tabs (Phase 2)
+   -------------------------------------------------------------------------- */
+.server-tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+.server-tab {
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.95rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  user-select: none;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.server-tab:hover { background: var(--nav-active-bg); }
+.server-tab.active {
+  background: var(--primary);
+  color: var(--primary-contrast);
+  border-color: var(--primary);
+}
+.server-subpage { display: none; }
+.server-subpage.active { display: block; }
+
+/* --------------------------------------------------------------------------
+   Nav-Profil-Sub-Tabs (Übersicht | Server | Assistent | Tools | Prompts |
+   Ressourcen | Overrides | Protokolle) — gleiches Muster wie die
+   Server-Sub-Tabs, eigene Klasse (kein Konflikt mit .server-tab-Handler)
+   -------------------------------------------------------------------------- */
+.nav-profile-tab {
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.95rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  user-select: none;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.nav-profile-tab:hover { background: var(--nav-active-bg); }
+.nav-profile-tab.active {
+  background: var(--primary);
+  color: var(--primary-contrast);
+  border-color: var(--primary);
+}
+
+/* --------------------------------------------------------------------------
+   Agent-Sub-Tabs (Einstellungen | Skills) — gleiches Muster wie
+   Server-Sub-Tabs, eigene Klassen (kein Konflikt mit .settings-tab)
+   -------------------------------------------------------------------------- */
+.agent-tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+.agent-tab {
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.95rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  user-select: none;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.agent-tab:hover { background: var(--nav-active-bg); }
+.agent-tab.active {
+  background: var(--primary);
+  color: var(--primary-contrast);
+  border-color: var(--primary);
+}
+.agent-subpage { display: none; }
+.agent-subpage.active { display: block; }
+
+/* System-Sub-Tabs (Server | Sicherheit | Prometheus) — gleiches Muster
+   wie die Agent-Sub-Tabs */
+.system-subpage { display: none; }
+.system-subpage.active { display: block; }
+
+/* --------------------------------------------------------------------------
+   Server-Karten, Suche, Pagination (Phase 3)
+   -------------------------------------------------------------------------- */
+.search-bar {
+  margin-bottom: 0.75rem;
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: nowrap;
+}
+.search-bar .search-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+}
+.search-bar .filter-select {
+  flex: 0 0 auto;
+  width: auto;
+  max-width: 220px;
+}
+.search-input {
+  width: 100%;
+  padding: 0.6rem 1rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.95rem;
+  min-height: 44px;
+}
+/* Tool-Server: Suchfeld in etwas hellerem Grau (--field).
+   Server-Boxen bekommen ihre Farbe über .server-card (siehe dort). */
+#settings-system-tool-server .search-input {
+  background: var(--field);
+}
+.search-input:focus {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.server-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  margin-bottom: 0.5rem;
+  cursor: pointer;
+  min-height: 56px;
+}
+/* Server-Boxen: normale Farbe = --field (helleres Grau),
+   Hover = --nav-active-bg (deutlich anders), aufgeklappt =
+   --surface-section (andere Farbe). So sind die drei Zustände
+   unterscheidbar. */
+.server-card,
+.server-card.tree-node {
+  background: var(--field);
+}
+.server-card:hover,
+.server-card.tree-node:hover {
+  background: var(--nav-active-bg);
+}
+/* Aufgeklappter Server: Kopf helleres Blau (--nav-active-bg).
+   Spezifität (0,2,0) + !important, damit die Regel .tree-node:hover
+   (0,2,0, gleiche Spezifität, später) nicht überschreibt. */
+.server-card.expanded,
+.server-card[aria-expanded="true"] {
+  background: var(--nav-active-bg) !important;
+}
+.server-icon { flex-shrink: 0; }
+.server-name { flex: 1; font-weight: 600; white-space: nowrap; overflow: hidden; }
+/* Beschreibung des angezapften Servers (server_info.description):
+   zwischen Name und Badge, dunkelblauer Hintergrund */
+.server-desc {
+  flex: 0 1 auto;
+  max-width: 40%;
+  font-size: 0.8rem;
+  color: var(--text);
+  background: #1e3a5f;
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.badge-transport {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  background: var(--surface-section);
+}
+.status-pill {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.2rem 0.6rem;
+  border-radius: 12px;
+  text-transform: uppercase;
+}
+.pill-on { background: var(--success); color: #fff; }
+.pill-off { background: var(--danger); color: #fff; }
+
+
+/* Content-Bereich der aufgeklappten Server-Box: dunkleres Grau
+   (--surface-section, dunkler als --field) */
+.detail-panel {
+  padding: 0.75rem 1rem;
+  background: var(--surface-section);
+  border-radius: 0 0 8px 8px;
+  margin-top: -0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  flex-wrap: wrap;
+}
+.pagination-info {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+/* Info-Text + Dropdown in derselben Zeile (links, vor den Pfeilen).
+   Jedes Element in einem eigenen div mit fester Breite, damit der
+   Info-Text („1–25 von 554") genug Platz hat und die Zeile nicht
+   umbricht. */
+.pagination-left {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-right: auto;
+  flex-wrap: nowrap;
+  align-self: stretch;
+}
+.pagination-info-cell {
+  flex: 0 0 auto;
+  min-width: 160px; /* Platz für lange Texte wie "1–25 von 554" */
+  display: flex;
+  align-items: center;
+  height: 32px;
+}
+.pagination-per-page-cell {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 32px;
+}
+.pagination-per-page-label {
+  font-size: 0.85rem;
+  color: var(--muted);
+  white-space: nowrap;
+  align-self: center;
+  height: 32px;
+  line-height: 32px;
+}
+.pagination-info-cell > .pagination-info,
+.pagination-per-page-cell > .pagination-per-page {
+  align-self: center;
+  height: 32px;
+  line-height: 32px;
+  margin-top: 0;
+  margin-bottom: 0;
+}
+.pagination-per-page-cell > .pagination-per-page {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+.pagination-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+.pagination-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.pagination-btn:not(:disabled):hover { background: var(--nav-active-bg); }
+.pagination-btn .icon { transform: rotate(180deg); }
+.pagination-btn:last-child .icon { transform: rotate(0deg); }
+.pagination-pages {
+  display: flex;
+  gap: 0.25rem;
+}
+.pagination-page {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+.pagination-page:hover { background: var(--nav-active-bg); }
+.pagination-page.active {
+  background: var(--primary);
+  color: var(--primary-contrast);
+  border-color: var(--primary);
+}
+/* "…"-Marker, wenn mehr als MAX_PAGE_BUTTONS Seiten existieren */
+.pagination-ellipsis {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+/* Dropdown für Anzahl Resultate pro Seite */
+.pagination-per-page {
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+/* --------------------------------------------------------------------------
+   Log-Levels und Filter-Selects (Phase 4)
+   -------------------------------------------------------------------------- */
+.filter-select {
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.9rem;
+  min-height: 44px;
+  cursor: pointer;
+}
+.filter-select:focus {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+.log-level {
+  font-weight: 700;
+  font-size: 0.85rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+}
+.log-info { color: var(--success); }
+.log-warn { color: var(--warning, #f59e0b); }
+.log-error { color: var(--danger); }
+.log-time { white-space: nowrap; color: var(--muted); }
+.log-msg { flex: 1; }
+
+/* --------------------------------------------------------------------------
+   Toggle-Switch (On/Search im Tools-Tab, Phase 8)
+   -------------------------------------------------------------------------- */
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 24px;
+  flex-shrink: 0;
+}
+.switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+  position: absolute;
+}
+.switch-slider {
+  position: absolute;
+  inset: 0;
+  border-radius: 24px;
+  background: var(--danger);
+  transition: background 0.15s;
+  cursor: pointer;
+}
+.switch-slider::before {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  left: 3px;
+  top: 3px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s;
+}
+.switch input:checked + .switch-slider {
+  background: var(--success);
+}
+.switch input:checked + .switch-slider::before {
+  transform: translateX(20px);
+}
+.switch input:focus-visible + .switch-slider {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   Detail-Panels (Tools-Tab und Log-Tab, Phase 8)
+   -------------------------------------------------------------------------- */
+.tool-detail-row td,
+.log-detail-row td {
+  background: var(--surface-section);
+  padding: 0.5rem 0.75rem;
+}
+.tool-detail-panel,
+.log-detail-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+}
+.tool-detail-field,
+.log-detail-field {
+  color: var(--text);
+  word-break: break-word;
+}
+.tool-detail-field strong,
+.log-detail-field strong {
+  color: var(--muted);
+  font-weight: 600;
+  margin-right: 0.35rem;
+}
+.log-error-field {
+  color: var(--danger);
+}
+
+/* Tool-Detail-Panel: Name, Beschreibung, Abschnitte (Phase 8) */
+.tool-detail-panel {
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+}
+.tool-detail-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--text);
+}
+.tool-detail-desc {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.tool-detail-desc.tool-error {
+  color: var(--danger);
+}
+.tool-detail-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.tool-detail-section-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.tool-detail-kv {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.3rem 0.6rem;
+  background: var(--surface);
+  border-radius: 6px;
+  font-size: 0.9rem;
+}
+.tool-detail-kv span:first-child { color: var(--muted); }
+.tool-detail-kv span:last-child { color: var(--text); font-weight: 500; }
+.tool-detail-schema {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  background: var(--field);
+  border-radius: 8px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85rem;
+  color: var(--text);
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-x: auto;
+}
+
+/* Toggle für Prompts/Resources (Pro Listeneintrag, Phase 8) */
+.pr-toggle {
+  margin-left: 0.25rem;
+}
+.pr-toggle .switch-slider {
+  background: var(--muted);
+}
+.pr-toggle input:checked + .switch-slider {
+  background: var(--success);
+}
+
+/* Token-Zeile: Eingabefeld + Generieren-Button (Phase 8) */
+.token-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.token-row input {
+  flex: 1;
+  min-width: 0;
+}
+.btn-small {
+  padding: 0.35rem 0.75rem;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+/* Prompts & Resources (Phase 8): Test-Formulare, Nachrichten, Inhalte */
+.prompt-arg-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin: 0.25rem 0;
+}
+.prompt-arg-field label {
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+.required-mark {
+  color: var(--danger);
+}
+.prompt-arg-field input {
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--field);
+  color: var(--text);
+  font-size: 0.9rem;
+}
+.prompt-arg-field input.input-invalid {
+  border-color: var(--danger);
+}
+.prompt-message {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0.5rem 0;
+  padding: 0.5rem 0.75rem;
+  background: var(--surface);
+  border-radius: 8px;
+}
+.prompt-message-role {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.resource-uri {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.resource-content-section {
+  border-top: 1px dashed var(--border);
+  padding-top: 0.5rem;
+  margin-top: 0.25rem;
+}
+.resource-content-block {
+  margin: 0.4rem 0;
+}
+.resource-image {
+  max-width: 100%;
+  border-radius: 8px;
+}
+.template-uri-preview {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  word-break: break-all;
+}
+
+/* Inline Edit-Formular im aufgeklappten Server-Bereich (Phase 8) */
+.server-edit-panel {
+  margin-top: -0.25rem;
+}
+.server-edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.server-edit-form .form-row {
+  margin-bottom: 0.25rem;
+}
+.server-edit-form .modal-buttons {
+  margin-top: 0.5rem;
+}
+.server-edit-form .checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin: 0.25rem 0;
+}
+
+.form-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.2rem;
+  margin-bottom: 0.5rem;
+  max-width: 600px;
+}
+
+/* Metrics-Token: Eingabefeld + Generieren-Button nebeneinander
+   (Button rechts neben dem Feld, nicht darunter). */
+.metrics-token-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.metrics-token-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+.metrics-token-row .icon-btn {
+  flex: 0 0 auto;
+}
+.form-row label { flex: 0 0 auto; margin: 0; font-size: 0.85rem; color: var(--text); }
+.form-row input { flex: 1 1 auto; min-width: 0; max-width: 100%; }
+.form-row input[type="checkbox"] { flex: 0 0 auto; width: auto; }
+.form-row textarea, .form-row select { flex: 1 1 auto; min-width: 0; max-width: 100%; }
+
+/* Inline Edit-Formular: Labels oben, Feld darunter (Phase 8) */
+.server-edit-form .form-row {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.2rem;
+}
+.server-edit-form .form-row label { margin-bottom: 0.1rem; }
+
+/* Agent-Settings-Formulare (Modell-Auswahl + Agent-Einstellungen) */
+.form-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.form-table td.form-label-cell {
+  padding: 0.5rem;
+  vertical-align: middle;
+  width: 19.5%;
+}
+.form-table td.form-input-cell {
+  padding: 0.5rem;
+  vertical-align: middle;
+  width: 80.5%;
+}
+.form-table td.form-input-cell.checkbox-cell { text-align: left; }
+.form-table .form-checkbox {
+  margin: 0;
+  display: block;
+}
+.form-table td.form-empty-cell { padding: 0; }
+.form-table td.form-hint-cell { padding: 0 0.5rem 0.5rem 0.5rem; }
+.form-table .form-textarea { font-size: 0.85rem; }
+.form-table .form-input {
+  width: 100%;
+  box-sizing: border-box;
+}
+.form-table .hint-text { margin: 0; }
+
+.hint-text { font-size: 0.8rem; color: var(--muted); margin: 0.3rem 0; }
+.small-text { font-size: 0.85rem; color: var(--muted); }
+.subheading {
+  font-size: 0.9rem;
+  font-weight: bold;
+  margin: 0.5rem 0 0.3rem;
+  color: var(--text);
+}
+
+.warning-box {
+  font-size: 0.8rem;
+  padding: 0.5rem;
+  margin: 0.3rem 0;
+  background: var(--surface-section);
+  border: 1px solid var(--warn);
+  border-radius: 4px;
+  color: var(--warn);
+}
+.error-box {
+  display: none;
+  font-size: 0.8rem;
+  margin: 0.3rem 0 0.5rem;
+  padding: 0.5rem;
+  background: var(--surface-section);
+  border: 1px solid var(--danger);
+  border-radius: 4px;
+  color: var(--danger);
+}
+.error-box.visible { display: block; }
+
+/* --------------------------------------------------------------------------
+   Hilfeseite
+   -------------------------------------------------------------------------- */
+.help-toc {
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  box-shadow: var(--shadow);
+  float: left;
+  width: 200px;
+  margin-right: 1rem;
+}
+.help-toc h3 { font-size: 0.95rem; margin: 0 0 0.5rem; }
+.help-toc .help-toc-details summary {
+  font-size: 0.95rem;
+  margin: 0 0 0.5rem;
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.help-toc ul { list-style: none; padding: 0; font-size: 0.85rem; margin: 0; }
+.help-toc a {
+  display: block;
+  color: var(--text);
+  text-decoration: none;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  min-height: 32px;
+}
+.help-toc a:hover { background: var(--surface-section); }
+
+/* TOC-Liste in der TOC-Box (Hilfe) */
+.help-toc-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.help-toc-list a {
+  display: block;
+  color: var(--primary);
+  text-decoration: none;
+  padding: 0.2rem 0;
+}
+.help-toc-list a:hover { color: var(--text); text-decoration: underline; }
+
+.help-section h3 { font-size: 1rem; margin: 0 0 0.5rem; }
+.help-section p { font-size: 0.9rem; line-height: 1.5; color: var(--muted); }
+.help-section ul {
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--muted);
+  padding-left: 1.2rem;
+  margin: 0.3rem 0;
+}
+.help-section li { margin-bottom: 0.2rem; }
+
+code {
+  background: var(--surface-section);
+  padding: 0.2rem 0.4rem;
+  border-radius: 4px;
+  font-size: 0.85rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* GitHub-Doku-Layout für die Hilfeseite */
+.gh-docs { display: flex; gap: 2rem; align-items: flex-start; }
+.gh-toc {
+  flex: 0 0 220px;
+  position: sticky;
+  top: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.8rem 1rem;
+}
+.gh-toc .gh-toc-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  margin-bottom: 0.5rem;
+}
+.gh-toc .gh-toc-group {
+  font-weight: 700;
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin-top: 0.8rem;
+  margin-bottom: 0.2rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.gh-toc a {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--text);
+  text-decoration: none;
+  padding: 0.25rem 0.5rem;
+  border-left: 2px solid transparent;
+  border-radius: 0 4px 4px 0;
+}
+.gh-toc a:hover { background: var(--surface-section); }
+.gh-toc a.gh-toc-active {
+  border-left-color: var(--primary);
+  background: var(--surface-section);
+  font-weight: 600;
+}
+.gh-content { flex: 1; min-width: 0; }
+.gh-content h2 {
+  font-size: 1.4rem;
+  font-weight: 600;
+  margin: 0 0 0.8rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+}
+.gh-content h3 { font-size: 1.05rem; font-weight: 600; margin: 1.2rem 0 0.5rem; }
+.gh-section { scroll-margin-top: 1rem; margin-bottom: 2rem; }
+.gh-content p, .gh-content ul, .gh-content ol {
+  font-size: 0.9rem;
+  line-height: 1.65;
+  color: var(--text);
+}
+.gh-content ul, .gh-content ol { padding-left: 1.4rem; margin: 0.4rem 0; }
+.gh-content li { margin-bottom: 0.25rem; }
+.gh-note {
+  border-left: 3px solid var(--primary);
+  background: var(--surface-section);
+  padding: 0.6rem 1rem;
+  border-radius: 0 6px 6px 0;
+  font-size: 0.85rem;
+  margin: 0.8rem 0;
+}
+.gh-note.warn { border-left-color: var(--warn); }
+.gh-pre {
+  background: var(--surface-section);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.8rem 1rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.82rem;
+  overflow-x: auto;
+  margin: 0.6rem 0;
+  white-space: pre;
+}
+.gh-table { width: 100%; border-collapse: collapse; margin: 0.6rem 0; }
+.gh-table th {
+  background: var(--surface-section);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: left;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--border);
+}
+.gh-table td {
+  font-size: 0.85rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--border);
+  vertical-align: top;
+}
+
+
+
+/* --------------------------------------------------------------------------
+   Modal-Baustein (Overlay + Dialog) — genau eine Implementierung
+   -------------------------------------------------------------------------- */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: var(--overlay);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+           env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.modal-overlay.active { display: flex; }
+
+.modal {
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 1.5rem;
+  max-width: 500px;
+  width: 90%;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+  color: var(--text);
+  max-height: 80vh;
+  overflow-y: auto;
+}
+.modal h3 { margin-top: 0; font-size: 1.1rem; }
+.modal-body { margin-bottom: 0.5rem; }
+.modal label { display: block; margin: 0.5rem 0 0.2rem; font-size: 0.85rem; color: var(--muted); }
+.modal .checkbox-label { display: flex; align-items: center; gap: 0.5rem; }
+.confirm-message { font-size: 0.9rem; }
+.modal input,
+.modal select,
+.modal textarea {
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border: none;
+  border-radius: 6px;
+  margin-bottom: 0.5rem;
+  background: var(--field);
+  color: var(--text);
+  font-size: 16px;
+}
+.modal input[type="checkbox"] { width: auto; }
+.modal-buttons { display: flex; gap: 0.5rem; margin-top: 1rem; }
+.modal-buttons .btn { flex: 1; }
+
+/* Token-Anzeige im Modal */
+.token-row { display: flex; gap: 0.5rem; align-items: center; }
+.token-row input {
+  flex: 1;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9rem;
+}
+.token-hint { margin: 0 0 1rem; color: var(--muted); font-size: 0.9rem; }
+
+/* Wizard-Fortschritt */
+.wizard-progress { margin-bottom: 0.6rem; }
+.wizard-progress-track {
+  height: 6px;
+  background: var(--surface-section);
+  border-radius: 3px;
+}
+.wizard-progress-fill {
+  height: 6px;
+  background: var(--primary);
+  border-radius: 3px;
+  width: var(--wizard-progress, 0%);
+}
+.wizard-progress-label { font-size: 0.75rem; color: var(--muted); margin-top: 0.2rem; }
+.wizard-tool-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.2rem 0 0 1.2rem;
+  font-size: 0.8rem;
+}
+.wizard-tool-row .tool-label { flex: 1; }
+.wizard-tool-new { color: var(--warn); }
+.wizard-upstream-block {
+  margin: 0.5rem 0;
+  padding: 0.4rem;
+  background: var(--surface-section);
+  border-radius: 6px;
+}
+.wizard-server-label { display: block; cursor: pointer; margin: 0.3rem 0; }
+.wizard-server-disabled { font-size: 0.75rem; color: var(--muted); margin-left: 1.2rem; }
+
+/* --------------------------------------------------------------------------
+   Toast (Benachrichtigungen)
+   -------------------------------------------------------------------------- */
+#gw-toast {
+  position: fixed;
+  bottom: 1.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.7rem 1.2rem;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  z-index: 10000;
+  max-width: 80vw;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  display: none;
+}
+#gw-toast.toast-error {
+  background: var(--surface-section);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+/* --------------------------------------------------------------------------
+   Chat-Client (zwei Anzeigemodi, gesteuert ueber chat_enabled in den
+   Agent-Einstellungen):
+   1. Eigene Seite (Navigationseintrag "Chat")
+   2. Zusaetzliche rechte Spalte — der Inhaltsbereich wird dann schmaler
+   -------------------------------------------------------------------------- */
+
+/* Chat-Spalte (rechte Spalte im app-layout). */
+.chat-side {
+  flex: 0 0 425px; /* 340px + 25% */
+  background: transparent; /* Hintergrund kommt von den Karten darin */
+  border-radius: 0;
+  box-shadow: none;
+  position: sticky;
+  top: 1rem;
+  max-height: calc(100dvh - 2rem);
+  overflow: visible; /* Optimizer-Overlay darf ueber die Chat-Karte liegen */
+  display: none; /* standardmaessig versteckt */
+  gap: 0.5rem;
+}
+.chat-side.visible {
+  display: flex;
+  flex-direction: column;
+}
+/* Inhaltsbereich wird schmaler, wenn die Chat-Spalte sichtbar ist.
+   Der Content bleibt flex:1 — die Spalte nimmt via flex-basis 425px
+   den Rest, dadurch wird der Content automatisch schmaler. */
+.app-layout.chat-side-visible .content {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Chat-Karte (Seite und Spalte) */
+.chat-card {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0; /* wichtig: erlaubt der Karten-Hoehe, in der Spalte zu schrumpfen,
+                    damit .chat-messages scrollen kann statt mitzuwachsen */
+  overflow: hidden;
+}
+/* Chat-Karte in der rechten Spalte: deutlich höher — sie füllt die
+   ganze Spalte; der Optimizer liegt bei offenem Panel als eigene Karte
+   DARÜBER (oberhalb der Chat-Karte, nicht inside der Chat-Box). */
+.chat-side .chat-card {
+  border-radius: 12px;
+  flex: 1 1 auto;
+  min-height: 60vh;
+}
+.chat-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding: 0.8rem 1rem 1rem;
+}
+
+/* Nachrichtenliste */
+.chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 0.3rem 0;
+  min-height: 120px;
+}
+.chat-side .chat-messages {
+  min-height: 0; /* darf im Flex-Container schrumpfen und scrollen */
+  overflow-y: auto;
+  flex: 1 1 auto;
+}
+.chat-msg {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+}
+.chat-msg.user {
+  flex-direction: row-reverse;
+}
+.chat-avatar {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--nav-active-bg);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.chat-msg.user .chat-avatar {
+  background: var(--primary);
+  color: var(--primary-contrast);
+}
+.chat-avatar .icon {
+  width: 22px; /* groesser als Standard-Icon */
+  height: 22px;
+}
+.chat-bubble {
+  max-width: 85%;
+  padding: 0.6rem 0.9rem;
+  border-radius: 10px;
+  background: var(--field);
+  color: var(--text);
+  font-size: 0.9rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.chat-msg.user .chat-bubble {
+  background: var(--nav-active-bg);
+}
+.chat-msg.error .chat-bubble {
+  background: var(--surface-section);
+  border: 1px solid var(--danger);
+  color: var(--danger);
+}
+
+/* Hinweis unter der Chat-Antwort, wenn ein Limit erreicht wurde
+   (Zeitlimit oder Schrittlimit). Keine Inline-Styles. */
+.chat-truncated-note {
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin: 0.2rem 0 0.6rem;
+}
+
+/* Kurzfassung der Limits je Modell in der Profilliste:
+   strukturierte Badges (Label + Wert) statt Fließtext */
+.llm-limit-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  width: 100%;
+  margin-top: 0.3rem;
+}
+.llm-limit-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: var(--surface-section);
+  border: 1px solid var(--border);
+  font-size: 0.78rem;
+}
+.llm-limit-label {
+  color: var(--muted);
+}
+.llm-limit-value {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* Hinweistext "Limits werden je Modell eingestellt" in den
+   Support-/Optimierer-Tabs der Agent-Einstellungen */
+.limits-per-model-note {
+  margin: 0.4rem 0 0.8rem;
+}
+.limits-per-model-link {
+  color: var(--accent);
+  text-decoration: none;
+}
+.limits-per-model-link:hover {
+  text-decoration: underline;
+}
+
+/* "Denkt"-Zustand: Avatar-Icon pulsieren */
+.chat-avatar.thinking .icon {
+  animation: chat-pulse 1.2s ease-in-out infinite;
+}
+@keyframes chat-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.9); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-avatar.thinking .icon { animation: none; }
+}
+
+/* Eingabezeile */
+.chat-input-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-end;
+  margin-top: 0;
+}
+.chat-input-row textarea {
+  flex: 1;
+  min-height: 44px;
+  max-height: 160px;
+  resize: vertical;
+  padding: 0.55rem 0.7rem;
+  border: none;
+  border-radius: 8px;
+  background: var(--field);
+  color: var(--text);
+  font-size: 0.9rem;
+  font-family: inherit;
+}
+.chat-send-btn {
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+}
+.chat-send-btn .icon {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+/* Optimizer-Panel rechts neben Chat (Chat 62.5% / Optimizer 37.5%). */
+.optimizer-side {
+  flex: 1 1 37.5%;
+  background: var(--surface);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  display: none; /* standardmaessig versteckt */
+  overflow-y: auto;
+  max-height: calc(100dvh - 200px);
+}
+.optimizer-side.visible {
+  display: block;
+}
+
+/* Optimizer-Panel: eigene Karte oberhalb der Chat-Karte in der rechten
+   Spalte ("rechte Spalte"-Modus) — nicht inside der Chat-Box. */
+.optimizer-overlay {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+  min-height: 0;
+  background: var(--surface);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.optimizer-overlay.hidden { display: none; }
+.optimizer-overlay > .optimizer-card {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  background: transparent;
+  border-radius: 12px;
+  box-shadow: none;
+}
+.optimizer-overlay .card-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.optimizer-overlay .card-header h2 {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+.optimizer-overlay .optimizer-overlay-close {
+  flex: 0 0 auto;
+}
+
+/* Schliessen-Button: nur im Overlay sichtbar */
+.optimizer-overlay-close {
+  display: none;
+}
+.optimizer-overlay .optimizer-overlay-close {
+  display: inline-flex;
+}
+/* Chat-Layout: Chat und Optimizer nebeneinander */
+.chat-layout {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+}
+.chat-layout > .chat-card {
+  flex: 1 1 62.5%; /* +25% gegenueber 50% */
+  min-width: 0;
+}
+.chat-layout > .optimizer-side {
+  flex: 1 1 37.5%; /* -25% gegenueber 50% */
+  min-width: 0;
+}
+
+/* Optimizer-Karte */
+.optimizer-card {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.optimizer-side .optimizer-card {
+  border-radius: 12px;
+}
+.optimizer-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding: 0.8rem 1rem 1rem;
+}
+
+/* Nachrichtenliste */
+
+/* Override-Gruppen */
+.override-group {
+  margin-top: 1rem;
+  margin-bottom: 0.5rem;
+}
+.override-group:first-child {
+  margin-top: 0;
+}
+.override-group-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text);
+  margin: 0;
+  padding-bottom: 0.3rem;
+  border-bottom: 1px solid var(--border);
+}
+
+/* Override-Detail (aufklappbar) */
+.override-detail {
+  margin-top: 0.5rem;
+  padding: 0.5rem;
+  background: var(--field);
+  border-radius: 4px;
+  border-left: 3px solid var(--accent);
+}
+.override-detail-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.override-detail-table tr {
+  border-bottom: 1px solid var(--border);
+}
+.override-detail-table tr:last-child {
+  border-bottom: none;
+}
+.override-detail-table td {
+  padding: 0.3rem 0.5rem;
+  vertical-align: top;
+}
+.override-detail-label {
+  font-weight: 600;
+  color: var(--text);
+  width: 100px;
+  white-space: nowrap;
+}
+.override-detail-value {
+  color: var(--text);
+  word-break: break-word;
+}
+
+/* Hilfe-Subpages */
+.help-subpage {
+  display: none;
+}
+.help-subpage.active {
+  display: block;
+}
+
+/* API-Dokumentation */
+.help-section pre {
+  background: var(--field);
+  padding: 1rem;
+  border-radius: 4px;
+  overflow-x: auto;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+.help-section code {
+  background: var(--field);
+  padding: 0.2rem 0.4rem;
+  border-radius: 3px;
+  font-size: 0.85rem;
+}
+.help-section pre code {
+  background: none;
+  padding: 0;
+}
+
+/* Hilfe-Bereich */
+.help-section {
+  padding: 1rem;
+}
+.help-section h3 {
+  margin-top: 0;
+  margin-bottom: 0.5rem;
+  font-size: 1.1rem;
+  color: var(--text);
+}
+.help-section table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.help-section th,
+.help-section td {
+  padding: 0.5rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+.help-section th {
+  font-weight: 600;
+  background: var(--field);
+}
+.help-section ul {
+  margin: 0.5rem 0;
+  padding-left: 1.5rem;
+}
+.help-section li {
+  margin-bottom: 0.3rem;
+}
+
+/* Override-Karten */
+.override-actions {
+  display: flex;
+  gap: 0.3rem;
+  margin-top: 0.5rem;
+  justify-content: flex-end;
+}
+.override-description {
+  margin-top: 0.5rem;
+  padding: 0.5rem;
+  background: var(--field);
+  border-radius: 4px;
+  font-size: 0.85rem;
+  color: var(--text);
+}
+.badge-status {
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.badge-status.suggested {
+  background: var(--warning);
+  color: var(--text);
+}
+.badge-status.accepted {
+  background: var(--success);
+  color: var(--text);
+}
+.badge-status.rejected {
+  background: var(--error);
+  color: var(--text);
+}
+.override-accept,
+.override-reject,
+.override-edit,
+.override-delete {
+  padding: 0.3rem;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: background 0.2s;
+}
+.override-accept:hover,
+.override-reject:hover,
+.override-edit:hover,
+.override-delete:hover {
+  background: var(--field);
+}
+.override-accept .icon,
+.override-reject .icon,
+.override-edit .icon,
+.override-delete .icon {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+.override-accept .icon {
+  color: var(--success);
+}
+.override-reject .icon,
+.override-delete .icon {
+  color: var(--error);
+}
+.override-edit .icon {
+  color: var(--text);
+}
+
+/* Multi-Select Komponente */
+.optimizer-multi-select {
+  position: relative;
+  margin-bottom: 0.5rem;
+}
+.optimizer-actions {
+  display: flex;
+  gap: 0.3rem;
+  margin-top: 0.3rem;
+}
+.optimizer-btn {
+  padding: 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.optimizer-btn:hover {
+  background: var(--field);
+}
+.optimizer-btn .icon {
+  width: 1rem;
+  height: 1rem;
+}
+.optimizer-search {
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border: none;
+  border-radius: 8px;
+  background: var(--field);
+  color: var(--text);
+  font-size: 0.9rem;
+  font-family: inherit;
+}
+.optimizer-options {
+  max-height: 150px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  margin-top: 0.3rem;
+}
+.optimizer-option {
+  padding: 0.4rem 0.6rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+}
+.optimizer-option:hover {
+  background: var(--field);
+}
+.optimizer-option input[type="checkbox"] {
+  margin: 0;
+}
+.optimizer-selected {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.3rem;
+}
+.optimizer-tag {
+  background: var(--field);
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.optimizer-tag-remove {
+  cursor: pointer;
+  opacity: 0.7;
+}
+.optimizer-tag-remove:hover {
+  opacity: 1;
+}
+
+/* Konfig-Bereich */
+.optimizer-config {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-top: 0;
+}
+.optimizer-config label {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+.optimizer-config select,
+.optimizer-config textarea {
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border: none;
+  border-radius: 8px;
+  background: var(--field);
+  color: var(--text);
+  font-size: 0.9rem;
+  font-family: inherit;
+}
+.optimizer-config textarea {
+  min-height: 60px;
+  max-height: 120px;
+  resize: vertical;
+}
+
+/* Context-Box mit Systemprompt (Box in Box) */
+.optimizer-context {
+  margin-top: 0.5rem;
+  padding: 0.75rem;
+  background: var(--field);
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+.optimizer-context.hidden {
+  display: none;
+}
+.optimizer-context > label {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin-bottom: 0.5rem;
+  display: block;
+  font-weight: 600;
+}
+.optimizer-context-inner {
+  padding: 0.5rem;
+  background: var(--surface);
+  border-radius: 4px;
+  border: 1px solid var(--border);
+}
+.optimizer-context-inner label {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-bottom: 0.3rem;
+  display: block;
+  font-weight: 500;
+}
+.optimizer-context-text {
+  font-size: 0.85rem;
+  color: var(--text);
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 200px;
+  overflow-y: auto;
+  padding: 0.5rem;
+  background: var(--field);
+  border-radius: 4px;
+  line-height: 1.4;
+}
+
+/* Analyse-Zeile (direkt über Button) */
+.optimizer-analysis-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-top: 0.5rem;
+}
+.optimizer-analysis-row label {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+.optimizer-analysis-row select {
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border: none;
+  border-radius: 8px;
+  background: var(--field);
+  color: var(--text);
+  font-size: 0.9rem;
+  font-family: inherit;
+}
+
+/* Input-Zeile */
+.optimizer-input-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-end;
+  margin-top: 0;
+}
+.optimizer-run-btn {
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+}
+.optimizer-run-btn .icon {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+/* Status-Anzeige (Modell-Name) */
+.chat-status {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.chat-status.online { color: var(--success); }
+.chat-status.offline { color: var(--danger); }
+
+/* Chat-Seite: Karte füllt den sichtbaren Bereich, Nachrichtenliste scrollt.
+   min-height: 60vh (früher) ließ die Karte mit der Nachrichtenliste wachsen —
+   dadurch gab es nichts zu scrollen. Jetzt: feste viewport-basierte Höhe. */
+#page-chat .chat-card {
+  height: calc(100dvh - 8rem);
+  min-height: 60vh;
+}
+#page-chat .chat-messages {
+  min-height: 0;
+}
+
+/* --------------------------------------------------------------------------
+   Mobil (unter 768 px): obere Leiste + Drawer
+   -------------------------------------------------------------------------- */
+.mobile-bar {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .app-layout {
+    flex-direction: column;
+    padding: 0.75rem;
+    padding-top: calc(0.75rem + env(safe-area-inset-top));
+  }
+
+  /* Sidebar standardmäßig versteckt */
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: min(85vw, 320px);
+    max-height: 100dvh;
+    border-radius: 0 12px 12px 0;
+    z-index: 1200;
+    transform: translateX(-105%);
+    transition: transform 0.2s ease;
+    flex-basis: auto;
+  }
+  .sidebar.drawer-open { transform: translateX(0); }
+
+  /* Obere Leiste mit Hamburger und Seitentitel */
+  .mobile-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 0.5rem 0.75rem;
+    margin-bottom: 0.75rem;
+    box-shadow: var(--shadow);
+    position: sticky;
+    top: 0.5rem;
+    z-index: 1100;
+  }
+  .mobile-bar .mobile-title {
+    font-size: 1rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Abgedunkelter Hintergrund hinter dem Drawer */
+  .drawer-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: var(--overlay);
+    z-index: 1150;
+  }
+  .drawer-backdrop.active { display: block; }
+
+  /* Chat-Spalte auf Mobil: nicht als zweite Spalte, nur eigene Seite */
+  .chat-side {
+    display: none !important;
+  }
+  .app-layout.chat-side-visible .content {
+    flex: 1;
+    max-width: 100%;
+  }
+
+  /* Optimizer-Spalte auf Mobil: nicht als zweite Spalte */
+  .optimizer-side {
+    display: none !important;
+  }
+  /* Optimizer-Overlay auf Mobil: nicht als Overlay ueber der Spalte */
+  .optimizer-overlay {
+    display: none !important;
+  }
+  .app-layout.optimizer-side-visible .content {
+    flex: 1;
+    max-width: 100%;
+  }
+
+  /* Inhalt einspaltig */
+  .stats-row { flex-direction: column; }
+  .stats-row > .card { min-width: 0; }
+  .stats-cards-inner { flex-direction: column; align-items: flex-start; }
+  .stats-cards-group { width: 100%; }
+  .status-bar { gap: 1rem; }
+  .stat-time { margin-left: 0; }
+
+  /* Sidebar im Drawer-Modus: off-screen via transform (versteckt, bleibt
+     aber fuer Screenreader/Tab verfuegbar; display:none wuerde den
+     transform-Check ungueltig machen). */
+  .sidebar.drawer-open {
+    overflow-y: auto;
+  }
+
+  /* Hilfeseite: Inhaltsverzeichnis als aufklappbarer Block */
+  .gh-docs { flex-direction: column; gap: 0; }
+  .gh-toc {
+    position: static;
+    width: 100%;
+    flex: none;
+    margin-bottom: 1rem;
+  }
+  .help-toc { float: none; width: 100%; }
+
+  /* Modale Dialoge fast vollflächig */
+  .modal {
+    max-height: 100dvh;
+    width: 100%;
+    max-width: none;
+    border-radius: 12px 12px 0 0;
+  }
+  .modal-overlay { align-items: flex-end; padding: 0; }
+}
+
+@media (min-width: 768px) {
+  .gh-docs { flex-direction: row; }
+  .gh-toc { position: sticky; width: 220px; flex: 0 0 220px; }
+}
+
+/* --------------------------------------------------------------------------
+   Login-Seite (nutzt dieselbe app.css)
+   -------------------------------------------------------------------------- */
+.login-body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100dvh;
+  margin: 0;
+  background: var(--bg);
+}
+.login-box {
+  background: var(--surface);
+  padding: 2rem;
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  width: min(320px, 90vw);
+}
+.login-box h2 { margin-top: 0; font-size: 1.2rem; text-align: center; }
+.login-box label { display: block; font-size: 0.85rem; color: var(--muted); margin: 0.5rem 0 0.2rem; }
+.login-box input {
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border: none;
+  border-radius: 6px;
+  margin-bottom: 0.8rem;
+  background: var(--field);
+  color: var(--text);
+  font-size: 16px;
+}
+.login-box .btn { width: 100%; justify-content: center; }
+.login-error {
+  color: var(--danger);
+  font-size: 0.85rem;
+  text-align: center;
+  margin-bottom: 0.5rem;
+}
+
+/* ------------------------------------------------------------------ */
+/* Chat-Markdown (static/markdown.js) — nur .chat-bubble.md          */
+/* ------------------------------------------------------------------ */
+.chat-bubble { min-width: 0; }
+.chat-bubble.md {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.chat-bubble.md > *:first-child { margin-top: 0; }
+.chat-bubble.md > *:last-child { margin-bottom: 0; }
+.chat-bubble.md p { margin: 0.5em 0; }
+.chat-bubble.md h3, .chat-bubble.md h4, .chat-bubble.md h5, .chat-bubble.md h6 {
+  margin: 0.75em 0 0.35em;
+  line-height: 1.3;
+}
+.chat-bubble.md h3 { font-size: 1.15rem; }
+.chat-bubble.md h4 { font-size: 1.05rem; }
+.chat-bubble.md h5 { font-size: 1rem; }
+.chat-bubble.md h6 { font-size: 0.95rem; }
+.chat-bubble.md ul, .chat-bubble.md ol {
+  margin: 0.5em 0;
+  padding-left: 1.5em;
+}
+.chat-bubble.md li { margin: 0.2em 0; }
+.chat-bubble.md a {
+  color: inherit;
+  text-decoration: underline;
+}
+.chat-bubble.md code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9em;
+  background: var(--surface-section);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0 0.25em;
+}
+.chat-bubble.md .md-codeblock {
+  margin: 0.5em 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-section);
+  overflow: hidden;
+}
+.chat-bubble.md .md-codehead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.3rem 0.6rem;
+  border-bottom: 1px solid var(--border);
+}
+.chat-bubble.md .md-lang {
+  font-size: 0.8rem;
+  color: var(--text);
+  opacity: 0.8;
+}
+.chat-bubble.md .md-copy {
+  font: inherit;
+  font-size: 0.8rem;
+  color: var(--text);
+  background: var(--nav-active-bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.15rem 0.5rem;
+  cursor: pointer;
+}
+.chat-bubble.md .md-copy:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.chat-bubble.md .md-codeblock pre {
+  margin: 0;
+  padding: 0.6rem;
+  overflow-x: auto;
+  white-space: pre;
+}
+.chat-bubble.md .md-codeblock pre code {
+  background: none;
+  border: none;
+  padding: 0;
+}
+.chat-bubble.md blockquote {
+  margin: 0.5em 0;
+  padding: 0.1em 0.8em;
+  border-left: 3px solid var(--border);
+}
+.chat-bubble.md hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 0.75em 0;
+}
+.chat-bubble.md .md-table {
+  overflow-x: auto;
+  margin: 0.5em 0;
+}
+.chat-bubble.md table {
+  border-collapse: collapse;
+  width: 100%;
+}
+.chat-bubble.md th, .chat-bubble.md td {
+  border: 1px solid var(--border);
+  padding: 0.3rem 0.6rem;
+  text-align: left;
+}
+.chat-bubble.md th { background: var(--surface-section); }
+.chat-bubble.md .align-right { text-align: right; }
+.chat-bubble.md .align-center { text-align: center; }
+.chat-bubble.md li.md-task { list-style: none; }
+.chat-bubble.md li.md-task input[type="checkbox"] { margin-right: 0.4em; }
+.md-plain { white-space: pre-wrap; }
+.md-copy-buffer { position: fixed; left: -9999px; }
+
+/* Optimizer: ausklappbare Sektionen (Server / Tool / Skill) */
+.optimizer-section {
+  margin-top: 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.optimizer-section > summary {
+  cursor: pointer;
+  padding: 0.5rem 0.7rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text);
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  list-style: none;
+}
+.optimizer-section > summary::-webkit-details-marker { display: none; }
+.optimizer-section > summary::before {
+  content: "▸";
+  margin-right: 0.5rem;
+  color: var(--muted);
+  transition: transform 0.15s;
+}
+.optimizer-section[open] > summary::before {
+  transform: rotate(90deg);
+}
+.optimizer-section > .optimizer-multi-select {
+  margin: 0;
+  padding: 0 0.7rem 0.7rem;
+}
+
+/* Optimizer: Zeilen-Layout für Profil, Zusatzhinweis, Analyse */
+.optimizer-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+.optimizer-row > label {
+  flex: 0 0 auto;
+  font-size: 0.85rem;
+  color: var(--text);
+  white-space: nowrap;
+}
+.optimizer-row > select,
+.optimizer-row > textarea {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.optimizer-row > textarea {
+  min-height: 44px;
+  max-height: 80px;
+  resize: vertical;
+}
+
+/* Optimizer: Tabelle für Profil, Zusatzhinweis, Analyse */
+.optimizer-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 0;
+}
+.optimizer-table td {
+  padding: 0.3rem 0.5rem;
+  vertical-align: middle;
+}
+.optimizer-table td:first-child {
+  white-space: nowrap;
+  font-size: 0.85rem;
+  color: var(--text);
+  width: 1%;
+}
+.optimizer-table td:last-child {
+  width: 100%;
+}
+.optimizer-table select,
+.optimizer-table textarea {
+  width: 100%;
+  min-width: 0;
+}
+.optimizer-table textarea {
+  min-height: 44px;
+  max-height: 80px;
+  resize: vertical;
+}

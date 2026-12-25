@@ -1,0 +1,86 @@
+name: Build Release ZIP
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write   # nötig, um das ZIP als Release-Asset anzuhängen
+
+jobs:
+  build-release-zip:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify expected project structure
+        run: |
+          set -e
+          required=(
+            "gateway.py"
+            "webapp.py"
+            "config.py"
+            "mcp_server.py"
+            "mcp_context.py"
+            "agent_settings.py"
+            "skills_agent.py"
+            "llm_client.py"
+            "docs_agent.py"
+            "main.py"
+            "requirements.txt"
+            "mcp-gateway.service"
+            "README.md"
+            "INSTALL.md"
+            "LICENSE"
+            "THIRD_PARTY_LICENSES.md"
+            "examples/config.example.json"
+            "static"
+            "templates"
+            "skills"
+          )
+          for f in "${required[@]}"; do
+            if [ ! -e "$f" ]; then
+              echo "::error::Pflicht-Datei/Verzeichnis fehlt: $f"
+              exit 1
+            fi
+          done
+          echo "Projektstruktur OK."
+
+      - name: Build clean ZIP (mcp-gateway-server/)
+        run: |
+          set -e
+          STAGE="mcp-gateway-server"
+          rm -rf "$STAGE"
+          mkdir -p "$STAGE"
+
+          # Nur versionierte Dateien übernehmen (respektiert .gitignore:
+          # keine config.json, users.json, sessions.json, *.db, logs,
+          # Secrets, node_modules, .venv, __pycache__, ZIPs, Backups).
+          # Tests, Coverage- und Entwicklungsartefakte werden bewusst
+          # nicht ins Release-ZIP aufgenommen.
+          git ls-files -z \
+            | grep -zv '^tests/' \
+            | grep -zv '^\.github/' \
+            | xargs -0 -I{} cp --parents {} "$STAGE/"
+
+          # Übergeordneten Ordner entfernen wir durch das Staging-Verzeichnis
+          # bereits; zippt mit dem Ordnernamen als Wurzel.
+          zip -q -r "mcp-gateway-server-${{ github.ref_name }}.zip" "$STAGE"
+
+          echo "ZIP-Inhalt:"
+          unzip -l "mcp-gateway-server-${{ github.ref_name }}.zip"
+
+      - name: Upload ZIP as Actions artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mcp-gateway-server-${{ github.ref_name }}
+          path: mcp-gateway-server-${{ github.ref_name }}.zip
+          if-no-files-found: error
+
+      - name: Attach ZIP to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: mcp-gateway-server-${{ github.ref_name }}.zip
+          generate_release_notes: true

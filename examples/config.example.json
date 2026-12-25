@@ -1,0 +1,16 @@
+{
+  "host": "0.0.0.0",
+  "port": 8765,
+  "trust_proxy": false,
+  "trusted_proxies": [],
+  "mcp_allowed_networks": [],
+  "stdio_allowed_commands": [],
+  "stdio_script_dir": "",
+  "audit_rate_limit_per_minute": 10,
+  "metrics_token": "",
+  "keepalive_interval": 30.0,
+  "tool_call_timeout": 60.0,
+  "profiles": {},
+  "nav_profiles": [],
+  "upstreams": []
+}

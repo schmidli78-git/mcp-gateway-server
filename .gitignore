@@ -1,0 +1,71 @@
+# ---------------------------------------------------------------------------
+# Laufzeitdaten, Secrets und lokale Konfiguration — niemals versionieren
+# ---------------------------------------------------------------------------
+config.json
+users.json
+sessions.json
+cookies.txt
+tool_state.json
+*.db
+*.db-wal
+*.db-shm
+audit.log
+gateway.log
+*.pid
+*.tmp
+
+# ---------------------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+.coverage
+coverage.xml
+htmlcov/
+
+# ---------------------------------------------------------------------------
+# Node (nur für lokale Frontend-Tests, kein package.json im Release)
+# ---------------------------------------------------------------------------
+node_modules/
+
+# ---------------------------------------------------------------------------
+# Release-Artefakte — werden per GitHub-Actions-Workflow erzeugt,
+# niemals manuell ins Repository committen
+# ---------------------------------------------------------------------------
+*.zip
+dist/
+build/
+
+# ---------------------------------------------------------------------------
+# Entwicklungs- und Sicherungsartefakte
+# ---------------------------------------------------------------------------
+.backup-*/
+.backup-*
+*.broken
+*.broken-*
+*.backup-*
+Pasted_Text_*.txt
+
+# ---------------------------------------------------------------------------
+# Test-Screenshots
+# ---------------------------------------------------------------------------
+tests/screenshots/
+
+# ---------------------------------------------------------------------------
+# Entwurfs- und Entwicklungs-Dokumentation (bleibt lokal, nicht im Release)
+# ---------------------------------------------------------------------------
+docs/CHAT_CLIENT_IMPLEMENTATION.md
+docs/CSS_ONLY_LAYOUT.md
+docs/FINAL_SUMMARY.md
+docs/IMPLEMENTATION_SUMMARY.md
+docs/KORREKTUR_PLAN.md
+docs/KORREKTUR_PLAN_EXECUTION_SUMMARY.md
+docs/LAYOUT_PLAN_MOCKUPS.md
+docs/LAYOUT_PROPOSALS.md
+docs/PLAN_AGENT_SETTINGS_SKILLS.md
+docs/THEME_PROPOSALS.md
+IMPLEMENTATION_SUMMARY.md

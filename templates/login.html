@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MCP Gateway – Login</title>
+<script src="/static/theme-init.js"></script>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body class="login-body">
+<div class="login-box">
+  <h2>MCP Gateway</h2>
+  __ERROR_PLACEHOLDER__
+  <form method="post" action="/login">
+    <label>Benutzer:</label>
+    <input name="username" required autofocus autocomplete="username">
+    <label>Passwort:</label>
+    <input name="password" type="password" required autocomplete="current-password">
+    <button type="submit" class="btn btn-primary">Anmelden</button>
+  </form>
+</div>
+<script src="/static/login-init.js"></script>
+</body>
+</html>

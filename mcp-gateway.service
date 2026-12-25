@@ -1,0 +1,39 @@
+[Unit]
+Description=MCP Gateway (Streamable-HTTP Proxy)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Systemuser mcp-gateway (einmalig anlegen: useradd --system --home /var/lib/mcp-gateway mcp-gateway)
+User=mcp-gateway
+Group=mcp-gateway
+WorkingDirectory=/opt/mcp-gateway
+ExecStart=/opt/mcp-gateway/.venv/bin/python /opt/mcp-gateway/main.py
+Restart=on-failure
+RestartSec=5
+StandardOutput=append:/var/lib/mcp-gateway/gateway.log
+StandardError=append:/var/lib/mcp-gateway/gateway.log
+Environment=PYTHONUNBUFFERED=1
+Environment=MCP_GATEWAY_CONFIG=/var/lib/mcp-gateway/config.json
+Environment=MCP_GATEWAY_USERS=/var/lib/mcp-gateway/users.json
+Environment=MCP_GATEWAY_SESSION=/var/lib/mcp-gateway/sessions.json
+Environment=MCP_GATEWAY_TOOL_STATE=/var/lib/mcp-gateway/tool_state.json
+Environment=MCP_GATEWAY_AUDIT=/var/lib/mcp-gateway/audit.log
+Environment=MCP_GATEWAY_AGENT_DB=/var/lib/mcp-gateway/agent_settings.db
+Environment=MCP_GATEWAY_SKILLS_DIR=/var/lib/mcp-gateway/skills
+# Fernet-Secret fuer verschluesselte API-Keys (z.B. per `openssl rand -base64 32` erzeugen).
+# Ohne Key werden API-Keys im Klartext gespeichert (Warnung im Log).
+#Environment=AGENT_SECRET_KEY=
+
+# Härtung
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+# Schreibzugriff nur auf das Laufzeit-Verzeichnis (config.json, users.json,
+# sessions.json, tool_state.json, audit.log, gateway.log — alle 0600)
+ReadWritePaths=/var/lib/mcp-gateway
+
+[Install]
+WantedBy=multi-user.target

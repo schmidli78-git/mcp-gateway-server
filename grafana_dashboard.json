@@ -1,0 +1,558 @@
+{
+  "id": 3,
+  "panels": [
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ag775h1n87j0gf"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "ag775h1n87j0gf"
+          },
+          "expr": "sum(mcp_gateway_tool_calls_total)",
+          "refId": "A"
+        }
+      ],
+      "title": "Tool-Aufrufe gesamt",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ag775h1n87j0gf"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 6,
+        "y": 0
+      },
+      "id": 2,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "ag775h1n87j0gf"
+          },
+          "expr": "sum(mcp_gateway_tool_errors_total)",
+          "refId": "A"
+        }
+      ],
+      "title": "Tool-Fehler gesamt",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ag775h1n87j0gf"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 12,
+        "y": 0
+      },
+      "id": 3,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "ag775h1n87j0gf"
+          },
+          "expr": "count(mcp_gateway_tool_calls_total)",
+          "refId": "A"
+        }
+      ],
+      "title": "Aktive Tools",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ag775h1n87j0gf"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 2,
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 18,
+        "y": 0
+      },
+      "id": 4,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "ag775h1n87j0gf"
+          },
+          "expr": "sum(mcp_gateway_tool_errors_total) / sum(mcp_gateway_tool_calls_total) * 100",
+          "refId": "A"
+        }
+      ],
+      "title": "Fehlerquote",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ag775h1n87j0gf"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 5
+      },
+      "id": 5,
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "ag775h1n87j0gf"
+          },
+          "expr": "mcp_gateway_calls_per_day",
+          "legendFormat": "Aufrufe {{day}}",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "ag775h1n87j0gf"
+          },
+          "expr": "mcp_gateway_errors_per_day",
+          "legendFormat": "Fehler {{day}}",
+          "refId": "B"
+        }
+      ],
+      "title": "Tool-Aufrufe pro Tag",
+      "type": "graph",
+      "xAxis": {
+        "mode": "time"
+      },
+      "yAxis": {
+        "format": "short"
+      }
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ag775h1n87j0gf"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 5
+      },
+      "id": 6,
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "ag775h1n87j0gf"
+          },
+          "expr": "topk(20, mcp_gateway_tool_calls_total)",
+          "legendFormat": "{{tool}} ({{upstream}})",
+          "refId": "A"
+        }
+      ],
+      "title": "Tool-Aufrufe pro Tool (Top 20)",
+      "type": "graph",
+      "yAxis": {
+        "format": "short"
+      }
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ag775h1n87j0gf"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 13
+      },
+      "id": 7,
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "ag775h1n87j0gf"
+          },
+          "expr": "topk(10, sum by (tool) (mcp_gateway_tool_errors_total))",
+          "format": "table",
+          "instant": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Tools mit den meisten Fehlern",
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "instance": true,
+              "job": true,
+              "state": true,
+              "upstream": true
+            },
+            "renameByName": {
+              "Value": "Fehler",
+              "tool": "Tool"
+            }
+          }
+        }
+      ],
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ag775h1n87j0gf"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 13
+      },
+      "id": 8,
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "ag775h1n87j0gf"
+          },
+          "expr": "topk(10, mcp_gateway_tool_calls_total)",
+          "format": "table",
+          "instant": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Am meisten verwendete Tools",
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "instance": true,
+              "job": true
+            },
+            "renameByName": {
+              "Value": "Aufrufe",
+              "tool": "Tool",
+              "upstream": "Upstream"
+            }
+          }
+        }
+      ],
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ag775h1n87j0gf"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 22
+      },
+      "id": 9,
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "ag775h1n87j0gf"
+          },
+          "expr": "bottomk(10, mcp_gateway_tool_calls_total)",
+          "format": "table",
+          "instant": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Wenigstens genutzte Tools (Bottom 10)",
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "instance": true,
+              "job": true
+            },
+            "renameByName": {
+              "Value": "Aufrufe",
+              "tool": "Tool",
+              "upstream": "Upstream"
+            }
+          }
+        }
+      ],
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ag775h1n87j0gf"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 22
+      },
+      "id": 10,
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "ag775h1n87j0gf"
+          },
+          "expr": "mcp_gateway_tool_last_used_timestamp * 1000",
+          "format": "table",
+          "instant": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Letzter Aufruf pro Tool",
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "convertFieldType",
+          "options": {
+            "conversions": [
+              {
+                "dataType": "time",
+                "dateFormat": "x",
+                "targetField": "Value"
+              }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "instance": true,
+              "job": true
+            },
+            "renameByName": {
+              "Value": "Letzter Aufruf",
+              "tool": "Tool",
+              "upstream": "Upstream"
+            }
+          }
+        }
+      ],
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ag775h1n87j0gf"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 31
+      },
+      "id": 11,
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "ag775h1n87j0gf"
+          },
+          "expr": "sum by (upstream) (mcp_gateway_tool_calls_total)",
+          "legendFormat": "{{upstream}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Aufrufe pro Upstream",
+      "type": "graph",
+      "yAxis": {
+        "format": "short"
+      }
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ag775h1n87j0gf"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 39
+      },
+      "id": 12,
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "ag775h1n87j0gf"
+          },
+          "expr": "topk(10, mcp_gateway_tool_calls_total{state=\"search\"})",
+          "format": "table",
+          "instant": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Search-Tools (meistgenutzt)",
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "instance": true,
+              "job": true,
+              "state": true
+            },
+            "renameByName": {
+              "Value": "Aufrufe",
+              "tool": "Tool",
+              "upstream": "Upstream"
+            }
+          }
+        }
+      ],
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ag775h1n87j0gf"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 39
+      },
+      "id": 13,
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "ag775h1n87j0gf"
+          },
+          "expr": "bottomk(10, mcp_gateway_tool_calls_total{state=\"active\"})",
+          "format": "table",
+          "instant": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Direkt-Tools (am wenigsten genutzt)",
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "instance": true,
+              "job": true,
+              "state": true
+            },
+            "renameByName": {
+              "Value": "Aufrufe",
+              "tool": "Tool",
+              "upstream": "Upstream"
+            }
+          }
+        }
+      ],
+      "type": "table"
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "tags": [
+    "mcp",
+    "gateway"
+  ],
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "timezone": "browser",
+  "title": "MCP Gateway",
+  "uid": "mcp-gateway",
+  "version": 29
+}

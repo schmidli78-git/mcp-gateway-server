@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCP Gateway — Statistik-Beispiel (ECharts)</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --text:#222; --muted:#666; --border:#ddd; }
+  body { font-family: system-ui, sans-serif; margin:0; background:var(--bg); color:var(--text); }
+  .wrap { max-width:1100px; margin:0 auto; padding:1.5rem; }
+  h1 { font-size:1.3rem; }
+  .cards { display:grid; grid-template-columns:repeat(4,1fr); gap:1rem; margin-bottom:1.5rem; }
+  .card { background:var(--card); border-radius:8px; padding:1rem; box-shadow:0 1px 3px rgba(0,0,0,.08); text-align:center; }
+  .card .num { font-size:2rem; font-weight:700; }
+  .card .lbl { font-size:.8rem; color:var(--muted); margin-top:.3rem; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom:1.5rem; }
+  .chart-card { background:var(--card); border-radius:8px; padding:1rem; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  .chart-card h3 { font-size:1rem; margin:0 0 .5rem; }
+  .chart { width:100%; height:300px; }
+  table { width:100%; border-collapse:collapse; font-size:.85rem; }
+  th { text-align:left; padding:.3rem .5rem; background:#f0f0f0; font-weight:600; }
+  td { padding:.35rem .5rem; border-bottom:1px solid var(--border); }
+  .note { font-size:.8rem; color:var(--muted); margin-top:1rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>MCP Gateway — Statistik-Beispiel (ECharts)</h1>
+  <p class="note">Demo mit Beispieldaten — ECharts-Version. Interaktiver als Chart.js: Zoom, Tooltip, Legende-Klick.</p>
+
+  <div class="cards">
+    <div class="card"><div class="num" style="color:#007bff;">143</div><div class="lbl">Total - Tools</div></div>
+    <div class="card"><div class="num" style="color:#28a745;">39</div><div class="lbl">Active - Tools</div></div>
+    <div class="card"><div class="num" style="color:#ffc107;">85</div><div class="lbl">Search - Tools</div></div>
+    <div class="card"><div class="num" style="color:#dc3545;">19</div><div class="lbl">Disabled - Tools</div></div>
+  </div>
+
+  <div class="grid2">
+    <div class="chart-card">
+      <h3>Tool-Aufrufe pro Tag</h3>
+      <div id="dayChart" class="chart"></div>
+    </div>
+    <div class="chart-card">
+      <h3>Tool-Aufrufe pro Tool (Top 10)</h3>
+      <div id="toolChart" class="chart"></div>
+    </div>
+  </div>
+
+  <div class="chart-card" style="margin-bottom:1.5rem;">
+    <h3>Tool-Zustände pro Upstream</h3>
+    <div id="stateChart" class="chart"></div>
+  </div>
+
+  <p class="note">Beispieldaten. Im echten Gateway: Daten aus <code>/api/stats</code> und <code>/metrics</code>.</p>
+</div>
+
+<script>
+const dayLabels = ['2025-12-01','2025-12-02','2025-12-03','2025-12-04','2025-12-05','2025-12-06','2025-12-07','2025-12-08','2025-12-09','2025-12-10','2025-12-11','2025-12-12','2025-12-13','2025-12-14','2025-12-15'];
+const dayCalls = [12,45,78,92,65,110,88,134,156,98,145,167,123,189,201];
+const dayErrors = [1,3,2,5,4,2,6,3,7,2,4,5,3,6,4];
+
+const toolLabels = ['music-assistant__control_player','search','music-assistant__get_players','run','tvbox__switch_channel','read','write','list','execute','play'];
+const toolCalls = [238,136,76,50,42,38,31,28,22,18];
+
+const upLabels = ['tvbox','music-assistant','terminal','echo_demo','gateway'];
+const active = [12,15,8,3,1];
+const search = [5,10,2,1,0];
+const disabled = [3,5,1,0,0];
+
+// 1. Linie: Aufrufe pro Tag (mit Tooltip + Zoom)
+const dayChart = echarts.init(document.getElementById('dayChart'));
+dayChart.setOption({
+  tooltip: { trigger: 'axis' },
+  legend: { data: ['Aufrufe','Fehler'] },
+  xAxis: { type: 'category', data: dayLabels },
+  yAxis: { type: 'value' },
+  dataZoom: [{ type: 'inside' }],
+  series: [
+    { name: 'Aufrufe', type: 'line', data: dayCalls, smooth: true, areaStyle: { opacity: .15 } },
+    { name: 'Fehler', type: 'line', data: dayErrors, smooth: true, areaStyle: { opacity: .15 } }
+  ]
+});
+
+// 2. Balken: Top 10 Tools (horizontal)
+const toolChart = echarts.init(document.getElementById('toolChart'));
+toolChart.setOption({
+  tooltip: { trigger: 'axis' },
+  xAxis: { type: 'value' },
+  yAxis: { type: 'category', data: toolLabels.slice().reverse() },
+  series: [{ type: 'bar', data: toolCalls.slice().reverse(), itemStyle: { color: '#007bff' } }]
+});
+
+// 3. Gestapelt: Zustände pro Upstream
+const stateChart = echarts.init(document.getElementById('stateChart'));
+stateChart.setOption({
+  tooltip: { trigger: 'axis' },
+  legend: { data: ['Active','Search','Disabled'] },
+  xAxis: { type: 'category', data: upLabels },
+  yAxis: { type: 'value' },
+  series: [
+    { name: 'Active', type: 'bar', stack: 'total', data: active, itemStyle: { color: '#28a745' } },
+    { name: 'Search', type: 'bar', stack: 'total', data: search, itemStyle: { color: '#ffc107' } },
+    { name: 'Disabled', type: 'bar', stack: 'total', data: disabled, itemStyle: { color: '#dc3545' } }
+  ]
+});
+
+window.addEventListener('resize', () => { dayChart.resize(); toolChart.resize(); stateChart.resize(); });
+</script>
+</body>
+</html>

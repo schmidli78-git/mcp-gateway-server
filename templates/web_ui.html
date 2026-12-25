@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MCP Gateway</title>
+<script src="/static/theme-init.js"></script>
+<script src="/static/echarts.min.js"></script>
+<link rel="stylesheet" href="/static/app.css?v=68">
+</head>
+<body>
+<a class="skip-link" href="#main-content" data-i18n="nav.skip_to_content">Zum Inhalt springen</a>
+
+<!-- Icon-Sprite (Inline-SVG, Linienstil 1.5 px, 20 px, currentColor) -->
+<svg xmlns="http://www.w3.org/2000/svg" class="svg-sprite" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 8.5 10 3l7 5.5V17a1 1 0 0 1-1 1h-4v-6H8v6H4a1 1 0 0 1-1-1V8.5Z"/>
+  </symbol>
+  <symbol id="i-server" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="3" width="14" height="6" rx="1.5"/>
+    <rect x="3" y="11" width="14" height="6" rx="1.5"/>
+    <path d="M6 6h.01M6 14h.01"/>
+  </symbol>
+  <symbol id="i-tool" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Schraubenschlüssel (Wrench) -->
+    <path d="M13.5 2.5a4.5 4.5 0 0 0-4.3 5.8L3.6 13.9a2 2 0 0 0 2.8 2.8l5.6-5.6a4.5 4.5 0 0 0 5.6-5.6l-2.6 2.6-2.3-.6-.6-2.3 2.6-2.6a4.6 4.6 0 0 0-1.2-.1Z"/>
+  </symbol>
+  <symbol id="i-prompt" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 4h12v12H4z"/>
+    <path d="M7 8l3 2.5L7 13M11 13h3"/>
+  </symbol>
+  <symbol id="i-resource" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10 2.5 17 6.5v7l-7 4-7-4v-7l7-4Z"/>
+    <path d="M3.3 6.6 10 10.4l6.7-3.8M10 10.4V17"/>
+  </symbol>
+  <symbol id="i-log" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 4h12v12H4z"/>
+    <path d="M7 7h6M7 10h6M7 13h4"/>
+  </symbol>
+  <symbol id="i-profile" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="10" cy="7" r="3"/>
+    <path d="M4 17c0-3 2.7-5 6-5s6 2 6 5"/>
+  </symbol>
+  <symbol id="i-stats" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 16V9M9 16V4M14 16v-6M18 16H3"/>
+  </symbol>
+  <symbol id="i-settings" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Zahnrad (Gear, Android-Stil): 8 Zähne + Nabe, abgerundet -->
+    <path d="M10 1.5a8.5 8.5 0 0 1 3.4.7l.9 1.9 2 .6 1.7 1.4.4 2.1 1.1 1.8-1.1 1.8-.4 2.1-1.7 1.4-2 .6-.9 1.9a8.5 8.5 0 0 1-6.8 0l-.9-1.9-2-.6-1.7-1.4-.4-2.1L1.5 10l1.1-1.8.4-2.1 1.7-1.4 2-.6.9-1.9a8.5 8.5 0 0 1 3.4-.7Z"/>
+    <circle cx="10" cy="10" r="3.2"/>
+  </symbol>
+  <symbol id="i-help" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="10" cy="10" r="7.5"/>
+    <path d="M7.8 7.5a2.2 2.2 0 0 1 4.4 .3c0 1.5-2.2 1.9-2.2 3.2"/>
+    <path d="M10 14.2h.01"/>
+  </symbol>
+  <symbol id="i-logout" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 3H5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h7"/>
+    <path d="M9 10h8M14 7l3 3-3 3"/>
+  </symbol>
+  <symbol id="i-collapse" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="2.5" y="3.5" width="15" height="13" rx="2"/>
+    <path d="M8 3.5v13M11.5 8l-2.5 2 2.5 2"/>
+  </symbol>
+  <symbol id="i-expand" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="2.5" y="3.5" width="15" height="13" rx="2"/>
+    <path d="M8 3.5v13M12 8l2.5 2-2.5 2"/>
+  </symbol>
+  <symbol id="i-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M7 4l6 6-6 6"/>
+  </symbol>
+  <symbol id="i-menu" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 5h14M3 10h14M3 15h14"/>
+  </symbol>
+  <symbol id="i-close" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M5 5l10 10M15 5L5 15"/>
+  </symbol>
+  <symbol id="i-save" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 3h10l3 3v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/>
+    <path d="M7 3v4h6V3M6 12h8v6H6z"/>
+  </symbol>
+  <symbol id="i-plus" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10 4v12M4 10h12"/>
+  </symbol>
+  <symbol id="i-refresh" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M16.5 10a6.5 6.5 0 1 1-1.9-4.6"/>
+    <path d="M16.5 3.5v3h-3"/>
+  </symbol>
+  <symbol id="i-edit" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 16l1-3.5L14.5 3a2 2 0 0 1 2.8 2.8L7.8 15.3 4 16Z"/>
+  </symbol>
+  <symbol id="i-x" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6 6l8 8M14 6l-8 8"/>
+  </symbol>
+  <symbol id="i-check" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 10l4 4 8-8"/>
+  </symbol>
+  <symbol id="i-eye" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M2.5 10S5.5 5 10 5s7.5 5 7.5 5-3 5-7.5 5-7.5-5-7.5-5Z"/>
+    <circle cx="10" cy="10" r="2.5"/>
+  </symbol>
+  <symbol id="i-eye-off" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M2.5 10S5.5 5 10 5s7.5 5 7.5 5-3 5-7.5 5-7.5-5-7.5-5Z"/>
+    <circle cx="10" cy="10" r="2.5"/>
+    <path d="M4 16L16 4"/>
+  </symbol>
+  <symbol id="i-power" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10 3v6"/>
+    <path d="M6 5.5a6.5 6.5 0 1 0 8 0"/>
+  </symbol>
+  <symbol id="i-key" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="7" cy="10" r="3.5"/>
+    <path d="M10.5 10H17M14 10v3M16.5 10v2.5"/>
+  </symbol>
+  <symbol id="i-trash" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 6h12M8 6V4h4v2M6 6l1 11h6l1-11M8.5 9v5M11.5 9v5"/>
+  </symbol>
+  <symbol id="i-chat" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Sprechblase mit Bot-Gesicht -->
+    <path d="M3 4.5h14a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H8l-4 3v-3H3a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1Z"/>
+    <circle cx="7.5" cy="9.5" r="1" fill="currentColor" stroke="none"/>
+    <circle cx="12.5" cy="9.5" r="1" fill="currentColor" stroke="none"/>
+  </symbol>
+  <symbol id="i-send" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Papierflieger -->
+    <path d="M3 10 17 3l-4 14-3.5-5.5L3 10Z"/>
+    <path d="M9.5 11.5 17 3"/>
+  </symbol>
+  <symbol id="i-play" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Play-Dreieck -->
+    <path d="M6 4l10 6-10 6V4Z"/>
+  </symbol>
+  <symbol id="i-star" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10 2.5l2.3 4.7 5.2.8-3.8 3.6.9 5.1L10 14.3l-4.6 2.4.9-5.1L2.5 8l5.2-.8L10 2.5Z"/>
+  </symbol>
+  <symbol id="i-heart" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10 16.5S3.5 12 3.5 7.8A3.3 3.3 0 0 1 10 5.6a3.3 3.3 0 0 1 6.5 2.2c0 4.2-6.5 8.7-6.5 8.7Z"/>
+  </symbol>
+  <symbol id="i-bolt" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M11.5 2.5 4.5 11.5h5l-1 6 7-9h-5l1-6Z"/>
+  </symbol>
+  <symbol id="i-bell" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10 3a5 5 0 0 0-5 5c0 3-1.5 4-2 5h14c-.5-1-2-2-2-5a5 5 0 0 0-5-5Z"/>
+    <path d="M8.5 15.5a1.5 1.5 0 0 0 3 0"/>
+  </symbol>
+  <symbol id="i-flag" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M5 3v14M5 4h9l-2.5 3L14 10H5"/>
+  </symbol>
+  <symbol id="i-book" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 4h5.5a2 2 0 0 1 2 2v11a2 2 0 0 0-2-2H4V4Z"/>
+    <path d="M16 4h-5.5a2 2 0 0 0-2 2v11a2 2 0 0 1 2-2H16V4Z"/>
+  </symbol>
+  <symbol id="i-calendar" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="4.5" width="14" height="12.5" rx="1.5"/>
+    <path d="M3 8.5h14M6.5 2.5v3M13.5 2.5v3"/>
+  </symbol>
+  <symbol id="i-clock" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="10" cy="10" r="7.5"/>
+    <path d="M10 5.5V10l3 2"/>
+  </symbol>
+  <symbol id="i-globe" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="10" cy="10" r="7.5"/>
+    <path d="M2.5 10h15M10 2.5c2.5 2.5 2.5 12.5 0 15M10 2.5c-2.5 2.5-2.5 12.5 0 15"/>
+  </symbol>
+  <symbol id="i-tag" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 3h7l7 7-7 7-7-7V3Z"/>
+    <circle cx="7" cy="7" r="1.2" fill="currentColor" stroke="none"/>
+  </symbol>
+  <symbol id="i-briefcase" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="6" width="14" height="10" rx="1.5"/>
+    <path d="M8 6V4.5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1V6M3 10h14"/>
+  </symbol>
+  <symbol id="i-camera" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 6.5h3l1.5-2h5l1.5 2h3a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1Z"/>
+    <circle cx="10" cy="11" r="3"/>
+  </symbol>
+  <symbol id="i-music" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M7 15V5l9-2v10"/>
+    <circle cx="5.5" cy="15" r="1.5"/>
+    <circle cx="14.5" cy="13" r="1.5"/>
+  </symbol>
+  <symbol id="i-rocket" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10 2.5c3 2 4.5 5 4.5 8l-2 2h-5l-2-2c0-3 1.5-6 4.5-8Z"/>
+    <circle cx="10" cy="8" r="1.5"/>
+    <path d="M7.5 12.5 5 15l2 .5.5 2 2.5-2.5M12.5 12.5 15 15l-2 .5-.5 2-2.5-2.5"/>
+  </symbol>
+  <symbol id="i-shield" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10 2.5 16.5 5v5c0 4-3 6.5-6.5 8-3.5-1.5-6.5-4-6.5-8V5L10 2.5Z"/>
+    <path d="M7.5 9.5l2 2 3.5-3.5"/>
+  </symbol>
+  <symbol id="i-cloud" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6.5 15.5h7a3.5 3.5 0 0 0 .6-6.9A5 5 0 0 0 4.6 10a3 3 0 0 0 1.9 5.5Z"/>
+  </symbol>
+  <symbol id="i-bulb" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10 2.5a5 5 0 0 0-3 9c.6.5 1 1.2 1 2h4c0-.8.4-1.5 1-2a5 5 0 0 0-3-9Z"/>
+    <path d="M8 15.5h4M8.5 17.5h3"/>
+  </symbol>
+  <symbol id="i-target" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="10" cy="10" r="7.5"/>
+    <circle cx="10" cy="10" r="4.5"/>
+    <circle cx="10" cy="10" r="1.5" fill="currentColor" stroke="none"/>
+  </symbol>
+</svg>
+
+<div class="app-layout">
+  <!-- Sidebar (ersetzt die obere Tab-Leiste) -->
+  <aside class="sidebar" id="sidebar" aria-label="Navigation">
+    <div class="sidebar-header">
+      <button class="icon-btn" id="nav-collapse-btn" aria-expanded="true" aria-controls="sidebar"
+              data-i18n-title="nav.collapse" title="Navigation einklappen">
+        <svg class="icon" aria-hidden="true"><use href="#i-collapse"></use></svg>
+      </button>
+      <button class="icon-btn drawer-close-btn" id="drawer-close-btn"
+              aria-label="Menü schließen" data-i18n-aria="nav.menu_close"
+              data-i18n-title="nav.menu_close" title="Menü schließen">
+        <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
+      </button>
+    </div>
+    <nav aria-label="Hauptnavigation">
+      <ul class="nav-list" id="nav-list">
+        <li><button class="nav-item active" data-page="home" aria-current="page" data-i18n-title="nav.home" title="Startseite">
+          <svg class="icon" aria-hidden="true"><use href="#i-home"></use></svg>
+          <span class="nav-label" data-i18n="nav.home">Startseite</span>
+        </button></li>
+        <li class="chat-nav-item"><button class="nav-item" data-page="chat" data-i18n-title="nav.assistant" title="Assistent">
+          <svg class="icon" aria-hidden="true"><use href="#i-chat"></use></svg>
+          <span class="nav-label" data-i18n="nav.assistant">Assistent</span>
+        </button></li>
+        <!-- Nav-Profile: dynamische Gruppen (renderNavProfiles in app.js) -->
+        <li id="nav-profiles-container"></li>
+
+        <li><button class="nav-item" data-page="settings" data-i18n-title="nav.settings" title="System">
+          <svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg>
+          <span class="nav-label" data-i18n="nav.settings">System</span>
+        </button></li>
+        <li><button class="nav-item" data-page="help" data-i18n-title="nav.help" title="Hilfe">
+          <svg class="icon" aria-hidden="true"><use href="#i-help"></use></svg>
+          <span class="nav-label" data-i18n="nav.help">Hilfe</span>
+        </button></li>
+        <li class="nav-spacer"></li>
+        <li><a href="/logout" class="nav-item" data-i18n="nav.logout" data-i18n-title="nav.logout" title="Abmelden">
+          <svg class="icon" aria-hidden="true"><use href="#i-logout"></use></svg>
+          <span class="nav-label" data-i18n="nav.logout">Abmelden</span>
+        </a></li>
+      </ul>
+    </nav>
+  </aside>
+
+  <!-- Drawer-Hintergrund (mobil) -->
+  <div class="drawer-backdrop" id="drawer-backdrop"></div>
+
+  <!-- Inhaltsbereich -->
+  <main class="content" id="main-content" tabindex="-1">
+    <!-- Obere Leiste (mobil): Hamburger + Seitentitel -->
+    <div class="mobile-bar">
+      <button class="icon-btn" id="menu-btn" aria-label="Menü öffnen" data-i18n-title="nav.menu_open"
+              aria-expanded="false" aria-controls="sidebar">
+        <svg class="icon" aria-hidden="true"><use href="#i-menu"></use></svg>
+      </button>
+      <span class="mobile-title" id="mobile-title" data-i18n="nav.home">Home</span>
+    </div>
+
+    <!-- Titel-Karte: nur der Name der aktuellen Seite -->
+    <div class="title-card">
+      <h1 id="page-title">Home</h1>
+    </div>
+
+    <div class="page active" id="page-home">
+      <div class="status-bar" id="status-bar" role="status" aria-live="polite">
+        <div class="stat"><span class="status-dot" id="stat-dot"></span><strong id="stat-servers">0</strong> Server</div>
+        <div class="stat"><strong id="stat-tools">0</strong> Tools</div>
+        <div class="stat" id="stat-connected"></div>
+        <div class="stat stat-time" id="stat-time"></div>
+      </div>
+      <!-- Vorbedingungs-Hinweise (dynamisch, app.js) -->
+      <div class="hint-box hidden" id="home-hint-no-upstreams" data-i18n="home.hint_no_upstreams">Bitte zuerst einen Tool-Server in System → Tool-Server konfigurieren</div>
+      <div class="hint-box hidden" id="home-hint-no-llm" data-i18n="home.hint_no_llm">Bitte zuerst ein LLM-Profil unter System → LLM konfigurieren</div>
+      <!-- Startseite: 2 transparente Boxen nebeneinander -->
+      <div class="home-columns">
+        <div class="home-col">
+          <div class="card home-box">
+            <div class="card-header">
+              <h2 data-i18n="home.first_steps">Erste Schritte</h2>
+            </div>
+            <div class="card-body">
+              <table class="home-steps-table">
+                <tbody>
+                  <tr data-step="server">
+                    <td><button class="home-step-link" data-goto="settings:system-tool-server" data-i18n="home.step_server">Tool-Server konfigurieren (System → Tool-Server)</button></td>
+                    <td class="home-step-status"></td>
+                  </tr>
+                  <tr data-step="skill">
+                    <td><button class="home-step-link" data-goto="settings:system-tool-server" data-i18n="home.step_skill">Skill Server konfigurieren (System → Tool-Server)</button></td>
+                    <td class="home-step-status"></td>
+                  </tr>
+                  <tr data-step="profile">
+                    <td><button class="home-step-link" data-goto="navprofile" data-i18n="home.step_profile">Profil anlegen (Profile)</button></td>
+                    <td class="home-step-status"></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card home-box" id="home-ai-box">
+            <div class="card-header">
+              <h2 data-i18n="home.ai_assistant">AI Assistent</h2>
+            </div>
+            <div class="card-body">
+              <table class="home-steps-table">
+                <tbody>
+                  <tr data-step="llm">
+                    <td><button class="home-step-link" data-goto="settings:system-llm" data-i18n="home.ai_step_llm">LLM-Profil konfigurieren (System → LLM)</button></td>
+                    <td class="home-step-status"></td>
+                  </tr>
+                  <tr data-step="support">
+                    <td><button class="home-step-link" data-goto="settings:system-assistent" data-i18n="home.ai_step_support">Assistent aktivieren (System → Assistent)</button></td>
+                    <td class="home-step-status"></td>
+                  </tr>
+                  <tr data-step="optimizer">
+                    <td><button class="home-step-link" data-goto="settings:system-assistent" data-i18n="home.ai_step_optimizer">Optimierer aktivieren (System → Assistent)</button></td>
+                    <td class="home-step-status"></td>
+                  </tr>
+                  <tr data-step="sysprompt">
+                    <td><button class="home-step-link" data-goto="navprofile" data-i18n="home.ai_step_sysprompt">Systemprompt im Profil erfassen (Profile)</button></td>
+                    <td class="home-step-status"></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="home-col">
+          <div class="card home-box">
+            <div class="card-header">
+              <h2 data-i18n="home.server">Server</h2>
+            </div>
+            <div class="card-body">
+              <div id="home-server-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Nav-Profile: dynamische Seiten (renderNavProfiles in app.js) -->
+    <div id="nav-profile-pages"></div>
+
+
+
+    <!-- App-Profile (Token-Verwaltung, unverändert) -->
+    <div class="page" id="page-profiles">
+      <div class="card">
+        <div class="card-header">
+          <h2><span data-i18n="profiles.title">Profile</span></h2>
+          <button class="icon-btn add" id="add-profile-btn" data-i18n-title="profiles.add_hint"
+                  data-i18n-aria="profiles.add_hint" title="neues Profil anlegen" aria-label="neues Profil anlegen">
+            <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>
+          </button>
+        </div>
+        <div class="card-body">
+          <p class="small-text" data-i18n="profiles.description">Jedes Profil bekommt einen eigenen MCP-Token. Clients mit diesem Token sehen nur die erlaubten Tools. Main-Token = voller Zugriff (kein Profil).</p>
+          <div id="profiles-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chat-Client (Seite): wird nur angezeigt, wenn chat_enabled gesetzt ist -->
+    <div class="page" id="page-chat">
+      <div class="chat-layout" id="chat-layout">
+        <div class="card chat-card">
+          <div class="card-header">
+            <h2><span data-i18n="chat.title">Chat</span> <span class="subtitle" id="chat-model-label"></span></h2>
+            <span class="chat-status" id="chat-status"></span>
+          </div>
+          <div class="card-body chat-body">
+            <div class="chat-messages" id="chat-messages" aria-live="polite"></div>
+            <div class="chat-input-row">
+              <button class="icon-btn" id="chat-config-btn-page" title="Analyst" aria-label="Analyst-Konfiguration öffnen">
+                <svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg>
+              </button>
+              <textarea id="chat-input" rows="1" placeholder="Nachricht schreiben …" aria-label="Nachricht"
+                        data-i18n-placeholder="chat.placeholder"></textarea>
+              <button class="icon-btn chat-send-btn" id="chat-send-btn" title="Senden" aria-label="Senden"
+                      data-i18n-title="chat.send" data-i18n-aria="chat.send">
+                <svg class="icon" aria-hidden="true"><use href="#i-send"></use></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+        <!-- Optimizer-Panel (rechts neben Chat, 50/50) -->
+        <aside class="optimizer-side" id="optimizer-side" aria-label="Optimizer">
+          <div class="card optimizer-card">
+            <div class="card-header">
+              <h2><span data-i18n="optimizer.title">Optimizer</span> <span class="subtitle" id="optimizer-model-label"></span></h2>
+              <span class="optimizer-status" id="optimizer-status"></span>
+            </div>
+            <div class="card-body optimizer-body">
+              <div class="optimizer-config" id="optimizer-config">
+                <table class="optimizer-table">
+                  <tr>
+                    <td><label for="optimizer-profile" data-i18n="optimizer.profile">Profil:</label></td>
+                    <td>
+                      <select id="optimizer-profile" required>
+                        <option value="" disabled>— Profil wählen —</option>
+                      </select>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td><label for="optimizer-extra" data-i18n="optimizer.extra">Zusatzhinweis:</label></td>
+                    <td>
+                      <textarea id="optimizer-extra" rows="2" placeholder="Zusatzhinweis (optional, max. 500 Zeichen)" data-i18n-placeholder="optimizer.extra_placeholder"></textarea>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td><label for="optimizer-analysis" data-i18n="optimizer.analysis">Analyse:</label></td>
+                    <td>
+                      <select id="optimizer-analysis">
+                        <option value="">— Analyse wählen —</option>
+                      </select>
+                    </td>
+                  </tr>
+                </table>
+                <details class="optimizer-section" id="optimizer-server-section">
+                  <summary data-i18n="optimizer.server">Welche Server?</summary>
+                  <div class="optimizer-multi-select" id="optimizer-server-select">
+                  <input type="text" class="optimizer-search" placeholder="Suchen..." data-i18n-placeholder="optimizer.search_placeholder">
+                  <div class="optimizer-actions">
+                    <button type="button" class="optimizer-btn" data-action="toggle-all" title="Alle auswählen/abwählen" aria-label="Alle auswählen/abwählen">
+                      <svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>
+                    </button>
+                  </div>
+                  <div class="optimizer-options" id="optimizer-server-options"></div>
+                  <div class="optimizer-selected" id="optimizer-server-selected"></div>
+                  </div>
+                </details>
+                <details class="optimizer-section" id="optimizer-tool-section">
+                  <summary data-i18n="optimizer.tool">Welche Tools?</summary>
+                  <div class="optimizer-multi-select" id="optimizer-tool-select">
+                  <input type="text" class="optimizer-search" placeholder="Suchen..." data-i18n-placeholder="optimizer.search_placeholder">
+                  <div class="optimizer-actions">
+                    <button type="button" class="optimizer-btn" data-action="toggle-all" title="Alle auswählen/abwählen" aria-label="Alle auswählen/abwählen">
+                      <svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>
+                    </button>
+                  </div>
+                  <div class="optimizer-options" id="optimizer-tool-options"></div>
+                  <div class="optimizer-selected" id="optimizer-tool-selected"></div>
+                  </div>
+                </details>
+                <details class="optimizer-section" id="optimizer-skill-section">
+                  <summary data-i18n="optimizer.skill">Skill</summary>
+                  <div class="optimizer-multi-select" id="optimizer-skill-select">
+                  <input type="text" class="optimizer-search" placeholder="Suchen..." data-i18n-placeholder="optimizer.search_placeholder">
+                  <div class="optimizer-actions">
+                    <button type="button" class="optimizer-btn" data-action="toggle-all" title="Alle auswählen/abwählen" aria-label="Alle auswählen/abwählen">
+                      <svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>
+                    </button>
+                  </div>
+                  <div class="optimizer-options" id="optimizer-skill-options"></div>
+                  <div class="optimizer-selected" id="optimizer-skill-selected"></div>
+                  </div>
+                </details>
+              </div>
+              <!-- Context-Box mit Systemprompt (direkt vor Sende-Button) -->
+              <div class="optimizer-context hidden" id="optimizer-context">
+                <label data-i18n="optimizer.context">Context:</label>
+                <div class="optimizer-context-inner">
+                  <label data-i18n="optimizer.system_prompt">Systemprompt:</label>
+                  <div class="optimizer-context-text" id="optimizer-context-text"></div>
+                </div>
+              </div>
+              <div class="optimizer-input-row">
+                <button class="icon-btn optimizer-run-btn" id="optimizer-run-btn" title="Analyse starten" aria-label="Analyse starten"
+                        data-i18n-title="optimizer.run" data-i18n-aria="optimizer.run">
+                  <svg class="icon" aria-hidden="true"><use href="#i-play"></use></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <div class="page" id="page-help">
+      <!-- Subtabs: Allgemein | API -->
+      <div class="server-tabs" id="help-nav-tabs" role="tablist" aria-label="Hilfe-Bereiche">
+        <button class="server-tab active" data-hnav="general" role="tab" aria-selected="true" data-i18n="help.general">Allgemein</button>
+        <button class="server-tab" data-hnav="api" role="tab" aria-selected="false" data-i18n="help.api">API</button>
+      </div>
+      
+      <!-- Allgemein-Subtab -->
+      <div class="help-subpage active" id="help-general">
+      <!-- TOC-Box (zuoberst) -->
+      <div class="settings-section">
+        <div class="card-header"><h3 data-i18n="help.toc">Inhalt</h3></div>
+        <div class="card-body">
+          <ul class="help-toc-list">
+            <li><a href="#help-overview">Überblick</a></li>
+            <li><a href="#help-upstreams">Upstreams</a></li>
+            <li><a href="#help-profiles">Profile</a></li>
+            <li><a href="#help-stats">Statistiken</a></li>
+            <li><a href="#help-settings">Einstellungen</a></li>
+            <li><a href="#help-mcp">MCP-Integration</a></li>
+            <li><a href="#help-tools">Tool-Verwaltung</a></li>
+            <li><a href="#help-audit">Audit-Log</a></li>
+            <li><a href="#help-troubleshooting">Troubleshooting</a></li>
+            <li><a href="#help-security">Sicherheit</a></li>
+            <li><a href="#help-faq">Häufige Fragen</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Inhalt-Box: Titel 'Allgemein' -->
+      <div class="settings-section">
+        <div class="card-header"><h3 data-i18n="help.general">Allgemein</h3></div>
+        <div class="card-body">
+      <div class="help-content">
+      <div class="help-section gh-section" id="help-overview">
+        <h3>Überblick</h3>
+        <p>Das MCP Gateway ist ein zentraler Proxy-Server, der mehrere MCP-Upstreams (Model Context Protocol) vereint und eine einheitliche Schnittstelle für Clients wie Home Assistant, OpenWebUI oder andere MCP-Kompatible Systeme bereitstellt.</p>
+        <ul>
+          <li><strong>Multi-Upstream:</strong> Mehrere MCP-Server können gleichzeitig angebunden werden.</li>
+          <li><strong>Tool-Aggregation:</strong> Alle Tools aller Upstreams stehen über eine einzige Verbindung zur Verfügung.</li>
+          <li><strong>Profile:</strong> Einschränkungen, welche Tools für welchen Client sichtbar sind.</li>
+          <li><strong>Statistiken:</strong> Umsatz- und Fehlerstatistiken pro Tool und Upstream.</li>
+        </ul>
+      </div>
+
+      <div class="help-section gh-section" id="help-upstreams">
+        <h3>Upstreams</h3>
+        <p>Upstreams sind MCP-Server, die über das Gateway erreichbar gemacht werden. Jeder Upstream hat eine eigene URL und kann einzeln konfiguriert werden.</p>
+        <ul>
+          <li><strong>Hinzufügen:</strong> URL, Name und optional ein Token angeben.</li>
+          <li><strong>Verbindungstest:</strong> Mit dem Test-Button kann die Verbindung geprüft werden.</li>
+          <li><strong>Reconnect:</strong> Bei Verbindungsabbruch wird automatisch mit exponentiellem Backoff reconnectet (5 Versuche, 2s → 4s → 8s → …, max 60s).</li>
+        </ul>
+      </div>
+
+      <div class="help-section gh-section" id="help-profiles">
+        <h3>Profile</h3>
+        <p>Profile erlauben es, bestimmten Clients (z.B. Home Assistant, OpenWebUI) nur eine Teilmenge der verfügbaren Tools zu zeigen.</p>
+        <ul>
+          <li><strong>Allow-List:</strong> Definiert, welche Tools sichtbar sind (z.B. <code>test-upstream:*</code> für alle Tools eines Upstreams).</li>
+          <li><strong>Multi-Profile:</strong> Verschiedene Profile können gleichzeitig existieren.</li>
+          <li><strong>Zuordnung:</strong> Beim MCP-Connect wird das Profil über den Benutzernamen oder Token zugewiesen.</li>
+        </ul>
+      </div>
+
+      <div class="help-section gh-section" id="help-stats">
+        <h3>Statistiken</h3>
+        <p>Die Statistik-Seite zeigt Umsatz- und Fehlerstatistiken für alle Tools.</p>
+        <ul>
+          <li><strong>Tool Calls pro Tag/Stunde:</strong> Zeitbasierte Aufrufstatistiken.</li>
+          <li><strong>Nutzung pro Appstream:</strong> Aufschlüsselung nach Upstream.</li>
+          <li><strong>Top/Bottom Tools:</strong> Meist- und am wenigsten genutzte Tools.</li>
+          <li><strong>Fehleranalyse:</strong> Tools mit den meisten Fehlern.</li>
+        </ul>
+      </div>
+
+      <div class="help-section gh-section" id="help-settings">
+        <h3>Einstellungen</h3>
+        <p>Die Einstellungen umfassen Gateway-Konfiguration, Login, MCP-Zugriff und Statistiken.</p>
+        <ul>
+          <li><strong>Gateway:</strong> Host, Port und MCP-Token.</li>
+          <li><strong>Login:</strong> Benutzername und Passwort für die Web-UI.</li>
+          <li><strong>MCP-Zugriff:</strong> Trust Proxy und IP-Allowlist.</li>
+          <li><strong>Statistik-Server:</strong> Prometheus-Metrics mit eigenem Token.</li>
+        </ul>
+      </div>
+
+      <div class="help-section gh-section" id="help-mcp">
+        <h3>MCP-Integration</h3>
+        <p>Clients verbinden sich über das MCP-Token mit dem Gateway. Das Token wird beim Generieren angezeigt und muss in der Client-Konfiguration eingetragen werden.</p>
+        <ul>
+          <li><strong>Verbindung:</strong> <code>http://&lt;host&gt;:&lt;port&gt;/mcp</code> mit Token im Header.</li>
+          <li><strong>Token-Wechsel:</strong> Bei Neugenerierung müssen alle Clients aktualisiert werden.</li>
+          <li><strong>Profile:</strong> Beim Connect kann ein Profil ausgewählt werden.</li>
+        </ul>
+      </div>
+
+      <div class="help-section gh-section" id="help-tools">
+        <h3>Tool-Verwaltung</h3>
+        <p>Tools können aktiviert, deaktiviert oder als Such-Tools markiert werden.</p>
+        <ul>
+          <li><strong>Aktive Tools:</strong> Direkt aufrufbar über den MCP-Client.</li>
+          <li><strong>Such-Tools:</strong> Werden nur bei der Tool-Suche angezeigt, nicht direkt aufgerufen.</li>
+          <li><strong>Deaktivierte Tools:</strong> Nicht verfügbar, können aber später wieder aktiviert werden.</li>
+        </ul>
+      </div>
+
+      <div class="help-section gh-section" id="help-audit">
+        <h3>Audit-Log</h3>
+        <p>Jeder Tool-Aufruf wird im Audit-Log (<code>audit.log</code> im Gateway-Verzeichnis) protokolliert — getrennt von den System-Logs. Die Statistiken werden aus diesem Log aggregiert.</p>
+        <ul>
+          <li><strong>Zeitstempel:</strong> Wann der Aufruf stattfand.</li>
+          <li><strong>Tool:</strong> Welches Tool aufgerufen wurde.</li>
+          <li><strong>Upstream:</strong> Welcher MCP-Server das Tool bereitstellt.</li>
+          <li><strong>Profil:</strong> Welches Profil den Aufruf getätigt hat.</li>
+          <li><strong>Ergebnis:</strong> Erfolg oder Fehler.</li>
+        </ul>
+        <p>Auswertung: Die Seite <em>Statistiken</em> zeigt Aggregat-Daten (Calls, Fehler, Top/Bottom-Tools) aus dem Audit-Log.</p>
+      </div>
+
+      <div class="help-section gh-section" id="help-troubleshooting">
+        <h3>Troubleshooting</h3>
+        <p>Häufige Probleme und Lösungen:</p>
+        <ul>
+          <li><strong>Verbindung fehlgeschlagen:</strong> URL und Token prüfen, Upstream-Server erreichbar?</li>
+          <li><strong>Tools nicht sichtbar:</strong> Profil-Konfiguration prüfen, Allow-List korrekt?</li>
+          <li><strong>401 Unauthorized:</strong> MCP-Token überprüfen, ggf. neu generieren.</li>
+          <li><strong>Reconnect-Problem:</strong> Logs prüfen, Netzwerkverbindung zum Upstream testen.</li>
+        </ul>
+      </div>
+
+      <div class="help-section gh-section" id="help-api-overview">
+        <h3>API-Referenz</h3>
+        <p>Das Gateway stellt folgende Endpunkte bereit:</p>
+        <ul>
+          <li><code>GET /api/upstreams</code> – Liste aller Upstreams.</li>
+          <li><code>GET /api/stats</code> – Statistikdaten.</li>
+          <li><code>GET /api/profiles</code> – Profil-Konfiguration.</li>
+
+          <li><code>GET /api/settings</code> – Gateway-Konfiguration.</li>
+          <li><code>GET /api/me</code> – Aktueller Benutzer.</li>
+          <li><code>GET /api/audit</code> – Audit-Log-Einträge.</li>
+          <li><code>POST /mcp</code> – MCP-Verbindung (Token erforderlich).</li>
+          <li><code>GET /metrics</code> – Prometheus-Metrics (Token erforderlich).</li>
+        </ul>
+      </div>
+
+      <div class="help-section gh-section" id="help-security">
+        <h3>Sicherheit</h3>
+        <p>Das Gateway implementiert mehrere Sicherheitsebenen:</p>
+        <ul>
+          <li><strong>Token-basierter Zugriff:</strong> MCP-Clients benötigen ein gültiges Token.</li>
+          <li><strong>IP-Allowlist:</strong> Zugriff kann auf bestimmte IPs beschränkt werden.</li>
+          <li><strong>Trust Proxy:</strong> Für Reverse-Proxy-Setups.</li>
+          <li><strong>Sessions:</strong> Web-UI-Sessions werden sicher verwaltet.</li>
+        </ul>
+      </div>
+
+      <div class="help-section gh-section" id="help-faq">
+        <h3>Häufige Fragen</h3>
+        <ul>
+          <li><strong>Wie viele Upstreams kann ich anbinden?</strong> Unbegrenzt, praktisch sind 5–10 sinnvoll.</li>
+          <li><strong>Kann ich Tools nachträglich deaktivieren?</strong> Ja, jederzeit über die Tool-Verwaltung.</li>
+          <li><strong>Wo werden Logs gespeichert?</strong> Tool-Aufrufe in <code>audit.log</code>, System-Logs in <code>gateway.log</code> (beide im Gateway-Verzeichnis).</li>
+          <li><strong>Wie ändere ich das Passwort?</strong> Über die Einstellungen-Seite.</li>
+        </ul>
+      </div>
+      </div>
+      </div>
+        </div>
+      </div>
+      
+      <!-- API-Subtab -->
+      <div class="help-subpage" id="help-api">
+        <!-- TOC-Box (zuoberst) -->
+        <div class="settings-section">
+          <div class="card-header"><h3 data-i18n="help.toc">Inhalt</h3></div>
+          <div class="card-body">
+            <ul class="help-toc-list">
+              <li><a href="#api-overview">API-Übersicht</a></li>
+              <li><a href="#api-auth">Authentication</a></li>
+              <li><a href="#api-upstreams">Upstreams API</a></li>
+              <li><a href="#api-tools">Tools API</a></li>
+              <li><a href="#api-profiles">Profile API</a></li>
+              <li><a href="#api-overrides">Overrides API</a></li>
+              <li><a href="#api-system">System API</a></li>
+              <li><a href="#api-example-override">Beispiel: Override erstellen</a></li>
+              <li><a href="#api-example-proposal">Beispiel: Proposal akzeptieren</a></li>
+            </ul>
+          </div>
+        </div>
+        <!-- Inhalt-Box: Titel 'API' -->
+        <div class="settings-section">
+          <div class="card-header"><h3 data-i18n="help.api">API</h3></div>
+          <div class="card-body">
+        <div class="help-content">
+          <div class="help-section gh-section" id="api-overview">
+            <h3>API-Übersicht</h3>
+            <p>Das MCP Gateway bietet eine umfassende REST-API für die Verwaltung von Upstreams, Tools, Profilen und Overrides. Alle Endpunkte erfordern eine gültige Authentifizierung.</p>
+          </div>
+          
+          <div class="help-section gh-section" id="api-auth">
+            <h3>Authentication</h3>
+            <p>Alle API-Endpunkte erfordern eine gültige Authentifizierung. Es gibt zwei Methoden:</p>
+            <ul>
+              <li><strong>Session-Cookie:</strong> Nach Login über die Web-UI</li>
+              <li><strong>MCP-Token:</strong> Für MCP-Clients (Header: <code>Authorization: Bearer &lt;token&gt;</code>)</li>
+            </ul>
+          </div>
+          
+          <div class="help-section gh-section" id="api-upstreams">
+            <h3>Upstreams API</h3>
+            <table class="settings-table">
+              <thead>
+                <tr><th>Methode</th><th>Endpunkt</th><th>Beschreibung</th><th>Parameter</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>GET</td>
+                  <td><code>/api/upstreams</code></td>
+                  <td>Liste aller Upstreams</td>
+                  <td>Keine</td>
+                </tr>
+                <tr>
+                  <td>POST</td>
+                  <td><code>/api/upstreams</code></td>
+                  <td>Neuen Upstream erstellen</td>
+                  <td><code>name</code>, <code>transport</code>, <code>url</code>/<code>command</code></td>
+                </tr>
+                <tr>
+                  <td>PUT</td>
+                  <td><code>/api/upstreams/{name}</code></td>
+                  <td>Upstream aktualisieren</td>
+                  <td><code>name</code>, <code>transport</code>, <code>url</code>/<code>command</code></td>
+                </tr>
+                <tr>
+                  <td>DELETE</td>
+                  <td><code>/api/upstreams/{name}</code></td>
+                  <td>Upstream löschen</td>
+                  <td>Keine</td>
+                </tr>
+                <tr>
+                  <td>POST</td>
+                  <td><code>/api/upstreams/{name}/generate-token</code></td>
+                  <td>Token für Upstream generieren</td>
+                  <td>Keine</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          
+          <div class="help-section gh-section" id="api-tools">
+            <h3>Tools API</h3>
+            <table class="settings-table">
+              <thead>
+                <tr><th>Methode</th><th>Endpunkt</th><th>Beschreibung</th><th>Parameter</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>GET</td>
+                  <td><code>/api/tools</code></td>
+                  <td>Liste aller Tools</td>
+                  <td>Keine</td>
+                </tr>
+                <tr>
+                  <td>PUT</td>
+                  <td><code>/api/tools/{upstream}/{tool}</code></td>
+                  <td>Tool konfigurieren (enabled/search)</td>
+                  <td><code>enabled</code>, <code>search</code></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          
+          <div class="help-section gh-section" id="api-profiles">
+            <h3>Profile API</h3>
+            <table class="settings-table">
+              <thead>
+                <tr><th>Methode</th><th>Endpunkt</th><th>Beschreibung</th><th>Parameter</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>GET</td>
+                  <td><code>/api/profiles</code></td>
+                  <td>Liste aller Profile</td>
+                  <td>Keine</td>
+                </tr>
+                <tr>
+                  <td>POST</td>
+                  <td><code>/api/profiles</code></td>
+                  <td>Neues Profil erstellen</td>
+                  <td><code>name</code>, <code>tools</code></td>
+                </tr>
+                <tr>
+                  <td>PUT</td>
+                  <td><code>/api/profiles/{name}</code></td>
+                  <td>Profil aktualisieren</td>
+                  <td><code>name</code>, <code>tools</code></td>
+                </tr>
+                <tr>
+                  <td>DELETE</td>
+                  <td><code>/api/profiles/{name}</code></td>
+                  <td>Profil löschen</td>
+                  <td>Keine</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          
+          <div class="help-section gh-section" id="api-overrides">
+            <h3>Overrides API</h3>
+            <table class="settings-table">
+              <thead>
+                <tr><th>Methode</th><th>Endpunkt</th><th>Beschreibung</th><th>Parameter</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>GET</td>
+                  <td><code>/api/agent/proposals</code></td>
+                  <td>Liste aller Proposals</td>
+                  <td><code>status</code> (optional)</td>
+                </tr>
+                <tr>
+                  <td>POST</td>
+                  <td><code>/api/agent/proposals/{id}/status</code></td>
+                  <td>Proposal-Status ändern</td>
+                  <td><code>status</code> (approved/rejected)</td>
+                </tr>
+                <tr>
+                  <td>GET</td>
+                  <td><code>/api/agent/tool-overrides</code></td>
+                  <td>Liste aller Overrides</td>
+                  <td>Keine</td>
+                </tr>
+                <tr>
+                  <td>POST</td>
+                  <td><code>/api/agent/tool-overrides</code></td>
+                  <td>Override erstellen</td>
+                  <td><code>upstream</code>, <code>tool_name</code>, <code>description</code></td>
+                </tr>
+                <tr>
+                  <td>DELETE</td>
+                  <td><code>/api/agent/tool-overrides/{upstream}/{tool}</code></td>
+                  <td>Override löschen</td>
+                  <td>Keine</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          
+          <div class="help-section gh-section" id="api-system">
+            <h3>System API</h3>
+            <table class="settings-table">
+              <thead>
+                <tr><th>Methode</th><th>Endpunkt</th><th>Beschreibung</th><th>Parameter</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>GET</td>
+                  <td><code>/api/stats</code></td>
+                  <td>Statistikdaten</td>
+                  <td>Keine</td>
+                </tr>
+
+                <tr>
+                  <td>GET</td>
+                  <td><code>/api/settings</code></td>
+                  <td>Gateway-Konfiguration</td>
+                  <td>Keine</td>
+                </tr>
+                <tr>
+                  <td>GET</td>
+                  <td><code>/api/me</code></td>
+                  <td>Aktueller Benutzer</td>
+                  <td>Keine</td>
+                </tr>
+                <tr>
+                  <td>GET</td>
+                  <td><code>/api/audit</code></td>
+                  <td>Audit-Log-Einträge</td>
+                  <td>Keine</td>
+                </tr>
+                <tr>
+                  <td>POST</td>
+                  <td><code>/mcp</code></td>
+                  <td>MCP-Verbindung</td>
+                  <td>Token erforderlich</td>
+                </tr>
+                <tr>
+                  <td>GET</td>
+                  <td><code>/metrics</code></td>
+                  <td>Prometheus-Metrics</td>
+                  <td>Token erforderlich</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          
+          <div class="help-section gh-section" id="api-example-override">
+            <h3>Beispiel: Override erstellen</h3>
+            <pre><code>POST /api/agent/tool-overrides
+Content-Type: application/json
+
+{
+  "upstream": "tvbox",
+  "tool_name": "switch_channel",
+  "description": "Wechselt den Kanal zum angegebenen service_reference."
+}</code></pre>
+          </div>
+          
+          <div class="help-section gh-section" id="api-example-proposal">
+            <h3>Beispiel: Proposal akzeptieren</h3>
+            <pre><code>POST /api/agent/proposals/42/status
+Content-Type: application/json
+
+{
+  "status": "approved"
+}</code></pre>
+          </div>
+        </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="page" id="page-settings">
+      <div class="settings-subpage active" id="settings-system">
+        <!-- Tab-Navigation ohne äussere Box (direkt im Subpage) -->
+        <div class="agent-tabs" id="system-tabs" role="tablist">
+          <div class="agent-tab active" data-subpage="system-gateway" data-i18n="settings_page.tab_system_gateway" role="tab" aria-selected="true">Allgemein</div>
+          <div class="agent-tab" data-subpage="system-tool-server" data-i18n="settings_page.tab_system_tool_server" role="tab" aria-selected="false">Tool-Server</div>
+          <div class="agent-tab" data-subpage="system-llm" data-i18n="settings_page.tab_system_llm" role="tab" aria-selected="false">LLM</div>
+          <div class="agent-tab" data-subpage="system-assistent" data-i18n="settings_page.tab_system_assistent" role="tab" aria-selected="false">Assistent</div>
+          <div class="agent-tab" data-subpage="system-logs" data-i18n="settings_page.tab_system_logs" role="tab" aria-selected="false">Logs</div>
+        </div>
+
+        <!-- Subtab: Assistent (Support-Assistent-Einstellungen).
+             Keine äussere Hintergrundbox — die inneren Boxen
+             (Support/Optimizer) tragen ihre eigenen Header. -->
+        <div class="system-subpage active" id="settings-system-assistent">
+          <div id="system-assistent-form"></div>
+          <!-- Skills-Box: lokale Skills anzeigen + verwalten (Listenlayout wie LLM-Profile) -->
+          <div class="settings-section" id="settings-skills">
+            <div class="card-header">
+              <h3 data-i18n="settings_page.skills">Skills</h3>
+            </div>
+            <div class="card-body">
+              <div id="skills-list" class="tool-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Subtab: Logs (System-Logs, alle Server) -->
+        <div class="system-subpage" id="settings-system-logs">
+          <div class="settings-section">
+            <div class="card-header">
+              <h3 data-i18n="settings_page.tab_system_logs">Logs</h3>
+              <span class="subtitle" data-i18n="server_tab.live_protocol">Live-Protokoll</span>
+            </div>
+            <div class="card-body">
+              <div class="search-bar">
+                <input type="search" id="system-log-search" class="search-input" placeholder="Logs durchsuchen …" aria-label="Logs durchsuchen"
+                       data-i18n-placeholder="server_tab.log_search_placeholder">
+                <select id="system-log-level-filter" class="filter-select" aria-label="Level filtern">
+                  <option value="" data-i18n="server_tab.all_levels">Alle Level</option>
+                  <option value="info" data-i18n="server_tab.level_info">INFO</option>
+                  <option value="warn" data-i18n="server_tab.level_warn">WARN</option>
+                  <option value="error" data-i18n="server_tab.level_error">ERROR</option>
+                </select>
+              </div>
+              <table class="settings-table" id="system-log-table">
+                <thead><tr><th data-i18n="server_tab.log_time">Zeit</th><th data-i18n="server_tab.log_level">Level</th><th data-i18n="server_tab.log_server">Server</th><th data-i18n="server_tab.log_message">Meldung</th></tr></thead>
+                <tbody id="system-log-tbody"></tbody>
+              </table>
+              <div class="pagination" id="system-log-pagination"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Subtab: LLM (LLM-Profil-Verwaltung) -->
+        <div class="system-subpage" id="settings-system-llm">
+          <div class="settings-section">
+            <div class="card-header">
+              <h3 data-i18n="settings_page.tab_system_llm">LLM</h3>
+              <button class="icon-btn" id="add-llm-profile-btn" data-i18n-title="settings_page.add_llm_profile" title="Modell-Profil hinzufügen">
+                <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>
+              </button>
+            </div>
+            <div class="card-body">
+              <div id="llm-profile-list" class="tool-list"></div>
+            </div>
+          </div>
+
+          <!-- Modell-Auswahl als eigene Box mit Header (helleres Blau).
+               Speichern-Button hier (Modell-Zuordnung wird gespeichert). -->
+          <div class="settings-section" id="settings-model-selection">
+            <div class="card-header">
+              <h3 data-i18n="settings_page.model_selection">Modell-Auswahl</h3>
+              <button class="icon-btn" id="save-agent-settings-btn" data-i18n-title="settings_page.save" data-i18n-aria="settings_page.save" title="speichern" aria-label="speichern">
+                <svg class="icon" aria-hidden="true"><use href="#i-save"></use></svg>
+              </button>
+            </div>
+            <div class="card-body">
+              <div id="model-selection-container"></div>
+            </div>
+          </div>
+
+        </div>
+
+
+        <!-- Subtab: Gateway (Gateway-Konfiguration + Keepalive + Statistiken
+             + Admin Passwort + Zugriff) -->
+        <div class="system-subpage" id="settings-system-gateway">
+          <div class="settings-section">
+            <div class="card-header">
+              <h3 data-i18n="settings_page.tab_system_gateway">Allgemein</h3>
+              <button class="icon-btn" id="save-keepalive-btn" data-i18n-title="settings_page.save" data-i18n-aria="settings_page.save" title="speichern" aria-label="speichern">
+                <svg class="icon" aria-hidden="true"><use href="#i-save"></use></svg>
+              </button>
+            </div>
+            <div class="card-body">
+              <h4 class="subheading" data-i18n="settings_page.gateway_config">Gateway-Konfiguration</h4>
+              <table class="settings-table">
+                <tr><td><label data-i18n="settings_page.host">Host:</label></td><td><span id="cfg-host"></span></td></tr>
+                <tr><td><label data-i18n="settings_page.port">Port:</label></td><td><span id="cfg-port"></span></td></tr>
+              </table>
+
+              <h4 class="subheading" data-i18n="settings_page.keepalive_interval">Keepalive-Intervall (Sekunden, 5–600, für alle Upstreams):</h4>
+              <div class="form-row">
+                <input id="set-keepalive" type="number" min="5" max="600" step="1">
+              </div>
+            </div>
+          </div>
+
+          <!-- Anzeige (Theme, Sprache) als Box im Allgemein-Tab -->
+          <div class="settings-section" id="settings-system-anzeige">
+            <div class="card-header">
+              <h3 data-i18n="settings_page.tab_system_anzeige">Anzeige</h3>
+              <button class="icon-btn" id="save-anzeige-btn" data-i18n-title="settings_page.save" data-i18n-aria="settings_page.save" title="speichern" aria-label="speichern">
+                <svg class="icon" aria-hidden="true"><use href="#i-save"></use></svg>
+              </button>
+            </div>
+            <div class="card-body">
+              <h4 class="subheading" data-i18n="settings_page.language">Sprache</h4>
+              <select id="language-select">
+                <option value="de">Deutsch</option>
+                <option value="en">English</option>
+                <option value="fr">Français</option>
+                <option value="it">Italiano</option>
+              </select>
+              <h4 class="subheading" data-i18n="settings_page.theme">Theme</h4>
+              <select id="theme-select">
+                <option value="auto" data-i18n="settings_page.theme_auto">Auto (System)</option>
+                <option value="dark" data-i18n="settings_page.theme_dark">Dunkel</option>
+                <option value="light" data-i18n="settings_page.theme_light">Hell</option>
+                <option value="ocean" data-i18n="settings_page.theme_ocean">Ozean</option>
+                <option value="forest" data-i18n="settings_page.theme_forest">Wald</option>
+                <option value="sunset" data-i18n="settings_page.theme_sunset">Sonnenuntergang</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Statistiken als eigene Box im Gateway-Tab -->
+          <div class="settings-section" id="settings-system-statistiken">
+            <div class="card-header">
+              <h3 data-i18n="settings_page.tab_system_statistiken">Statistiken</h3>
+              <button class="icon-btn" id="save-metrics-btn" data-i18n-title="settings_page.save_token" data-i18n-aria="settings_page.save_token" title="Token speichern" aria-label="Token speichern">
+                <svg class="icon" aria-hidden="true"><use href="#i-save"></use></svg>
+              </button>
+            </div>
+            <div class="card-body">
+              <h4 class="subheading" data-i18n="settings_page.stats_server">Prometheus</h4>
+              <p class="small-text"><span data-i18n="settings_page.stats_server_desc">Ein Prometheus-/Grafana-Server kann die Daten unter</span> <code id="metrics-url"></code> <span data-i18n="settings_page.stats_server_desc2">abholen.</span></p>
+              <table class="settings-table">
+                <tr><td><label data-i18n="settings_page.metrics_token">Metrics-Token:</label></td><td>
+                  <div class="metrics-token-row">
+                    <input id="set-metrics-token" placeholder="leer = nur UI-Login" type="password">
+                    <button class="icon-btn" id="generate-metrics-btn" data-i18n-title="settings_page.generate_token" data-i18n-aria="settings_page.generate_token" title="Token generieren" aria-label="Token generieren">
+                      <svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg>
+                    </button>
+                  </div>
+                </td></tr>
+                <tr><td></td><td><span class="hint-text" id="metrics-token-status"></span></td></tr>
+              </table>
+
+              <h4 class="subheading" data-i18n="settings_page.box_stats">Anzahl Listeneinträge</h4>
+              <label data-i18n="settings_page.table_limit">Zeilen pro Tabelle (Statistik, 1–100):</label>
+              <div class="form-row">
+                <input id="stats-table-limit" type="number" min="1" max="100" step="1">
+              </div>
+            </div>
+          </div>
+
+          <!-- Admin Passwort (aus Sicherheit verschoben) -->
+          <div class="settings-section" id="settings-security-password">
+            <div class="card-header">
+              <h3 data-i18n="settings_page.password">Admin Passwort</h3>
+              <button class="icon-btn" id="save-login-btn" data-i18n-title="settings_page.save" data-i18n-aria="settings_page.save" title="speichern" aria-label="speichern">
+                <svg class="icon" aria-hidden="true"><use href="#i-save"></use></svg>
+              </button>
+            </div>
+            <div class="card-body">
+              <div id="password-warning" class="error-box">
+                <span data-i18n="settings_page.password_warning">Warnung: Das Passwort ist noch das Standard-Passwort "changeme". Bitte ändern Sie es!</span>
+              </div>
+              <table class="settings-table">
+                <tr>
+                  <td><label data-i18n="settings_page.new_password">Neues Passwort:</label></td>
+                  <td><input id="set-ui-password" type="password" placeholder="••••••••" autocomplete="new-password"></td>
+                </tr>
+                <tr>
+                  <td><label data-i18n="settings_page.password_repeat">Passwort wiederholen:</label></td>
+                  <td><input id="set-ui-password-repeat" type="password" placeholder="••••••••" autocomplete="new-password"></td>
+                </tr>
+              </table>
+              <p class="hint-text" data-i18n="settings_page.password_min">min. 8 Zeichen</p>
+            </div>
+          </div>
+
+          <!-- Zugriff (aus Sicherheit verschoben) -->
+          <div class="settings-section" id="settings-security-access">
+            <div class="card-header">
+              <h3 data-i18n="settings_page.access">Zugriff</h3>
+              <button class="icon-btn" id="save-mcp-btn" data-i18n-title="settings_page.save" data-i18n-aria="settings_page.save" title="speichern" aria-label="speichern">
+                <svg class="icon" aria-hidden="true"><use href="#i-save"></use></svg>
+              </button>
+            </div>
+            <div class="card-body">
+              <p class="small-text"><span data-i18n="settings_page.mcp_access_desc">Steuert, wer auf den MCP-Endpunkt zugreifen darf.</span></p>
+
+              <h4 class="subheading" data-i18n="settings_page.mcp_token">MCP-Token</h4>
+              <table class="settings-table">
+                <tr><td><label data-i18n="settings_page.mcp_token">MCP-Token:</label></td><td>
+                  <div class="metrics-token-row">
+                    <span id="mcp-token-status"></span>
+                    <button class="icon-btn" id="rotate-token-btn" data-i18n-title="settings_page.rotate_token" data-i18n-aria="settings_page.rotate_token" title="neues Token generieren" aria-label="neues Token generieren">
+                      <svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg>
+                    </button>
+                  </div>
+                </td></tr>
+              </table>
+              <p class="hint-text" data-i18n="settings_page.warning_token">Bei Neugenerierung müssen alle MCP-Clients das neue Token eintragen (HA, OpenWebUI, etc.).</p>
+
+              <h4 class="subheading" data-i18n="settings_page.trust_proxy">Trust Proxy</h4>
+              <p class="hint-text"><span data-i18n="settings_page.trust_proxy_desc">Aktivieren, wenn das Gateway hinter einem Reverse Proxy läuft (nginx, Caddy, Traefik). Das Gateway vertraut dann dem X-Forwarded-Host-Header.</span></p>
+              <div class="form-row">
+                <input type="checkbox" id="set-trust-proxy">
+                <label data-i18n="settings_page.trust_proxy_enable">Trust Proxy aktivieren</label>
+              </div>
+
+              <h4 class="subheading" data-i18n="settings_page.mcp_ip_allowlist">MCP-IP-Allowlist</h4>
+              <p class="hint-text"><span data-i18n="settings_page.mcp_ip_allowlist_desc">Beschränkt den Zugriff auf den MCP-Endpunkt auf bestimmte IPs. Leer = keine Einschränkung.</span></p>
+              <textarea id="set-allowlist" rows="4" placeholder="192.168.1.189/32"></textarea>
+              <p class="hint-text"><span data-i18n="settings_page.mcp_ip_allowlist_hint">Eine CIDR pro Zeile (z.B. 192.168.1.50/32 oder 192.168.1.0/24).</span></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Subtab: Tool-Server (Connection: URL + Token + Reconnect) -->
+        <div class="system-subpage" id="settings-system-tool-server">
+          <div class="settings-section">
+            <div class="card-header">
+              <h3 data-i18n="settings_page.tab_system_tool_server">Tool-Server</h3>
+              <button class="icon-btn" id="add-upstream-btn" data-i18n-title="settings_page.add_upstream" data-i18n-aria="settings_page.add_upstream" title="Neuen Tool-Server anlegen" aria-label="Neuen Tool-Server anlegen">
+                <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>
+              </button>
+            </div>
+            <div class="card-body">
+              <div class="search-bar">
+                <input type="search" id="server-search" class="search-input" placeholder="Server suchen …" aria-label="Server suchen"
+                       data-i18n-placeholder="server_tab.search_placeholder">
+              </div>
+              <ul class="tree" id="tree"></ul>
+              <div class="pagination" id="server-pagination"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+  </div>
+  </main>
+
+  <!-- Chat-Spalte (rechte Spalte): wird nur angezeigt, wenn chat_enabled
+       gesetzt ist. Der Inhaltsbereich wird dann schmaler. -->
+  <aside class="chat-side" id="chat-side" aria-label="Chat">
+    <!-- Optimizer-Panel: eigene Karte OBERHALB der Chat-Karte in der
+         rechten Spalte ("rechte Spalte"-Modus; gleiche Konfiguration wie
+         #optimizer-side, eigene IDs) — nicht inside der Chat-Box. -->
+    <div class="optimizer-overlay hidden" id="optimizer-overlay" aria-label="Optimizer">
+      <div class="card optimizer-card">
+        <div class="card-header">
+          <h2><span data-i18n="optimizer.title">Optimizer</span> <span class="subtitle" id="optimizer-overlay-model-label"></span></h2>
+          <span class="optimizer-status" id="optimizer-overlay-status"></span>
+          <button class="icon-btn optimizer-overlay-close" id="optimizer-overlay-close" title="Schliessen" aria-label="Optimizer-Panel schliessen"
+                  data-i18n-title="optimizer.close" data-i18n-aria="optimizer.close">
+            <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+          </button>
+        </div>
+        <div class="card-body optimizer-body">
+          <div class="optimizer-config" id="optimizer-overlay-config">
+            <table class="optimizer-table">
+              <tr>
+                <td><label for="optimizer-overlay-profile" data-i18n="optimizer.profile">Profil:</label></td>
+                <td>
+                  <select id="optimizer-overlay-profile" required>
+                    <option value="" disabled>— Profil wählen —</option>
+                  </select>
+                </td>
+              </tr>
+              <tr>
+                <td><label for="optimizer-overlay-extra" data-i18n="optimizer.extra">Zusatzhinweis:</label></td>
+                <td>
+                  <textarea id="optimizer-overlay-extra" rows="2" placeholder="Zusatzhinweis (optional, max. 500 Zeichen)" data-i18n-placeholder="optimizer.extra_placeholder"></textarea>
+                </td>
+              </tr>
+              <tr>
+                <td><label for="optimizer-overlay-analysis" data-i18n="optimizer.analysis">Analyse:</label></td>
+                <td>
+                  <select id="optimizer-overlay-analysis">
+                    <option value="">— Analyse wählen —</option>
+                  </select>
+                </td>
+              </tr>
+            </table>
+            <details class="optimizer-section" id="optimizer-overlay-server-section">
+              <summary data-i18n="optimizer.server">Welche Server?</summary>
+              <div class="optimizer-multi-select" id="optimizer-overlay-server-select">
+                <input type="text" class="optimizer-search" placeholder="Suchen..." data-i18n-placeholder="optimizer.search_placeholder">
+                <div class="optimizer-actions">
+                  <button type="button" class="optimizer-btn" data-action="toggle-all" title="Alle auswählen/abwählen" aria-label="Alle auswählen/abwählen">
+                    <svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>
+                  </button>
+                </div>
+                <div class="optimizer-options" id="optimizer-overlay-server-options"></div>
+                <div class="optimizer-selected" id="optimizer-overlay-server-selected"></div>
+              </div>
+            </details>
+            <details class="optimizer-section" id="optimizer-overlay-tool-section">
+              <summary data-i18n="optimizer.tool">Welche Tools?</summary>
+              <div class="optimizer-multi-select" id="optimizer-overlay-tool-select">
+                <input type="text" class="optimizer-search" placeholder="Suchen..." data-i18n-placeholder="optimizer.search_placeholder">
+                <div class="optimizer-actions">
+                  <button type="button" class="optimizer-btn" data-action="toggle-all" title="Alle auswählen/abwählen" aria-label="Alle auswählen/abwählen">
+                    <svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>
+                  </button>
+                </div>
+                <div class="optimizer-options" id="optimizer-overlay-tool-options"></div>
+                <div class="optimizer-selected" id="optimizer-overlay-tool-selected"></div>
+              </div>
+            </details>
+            <details class="optimizer-section" id="optimizer-overlay-skill-section">
+              <summary data-i18n="optimizer.skill">Skill</summary>
+              <div class="optimizer-multi-select" id="optimizer-overlay-skill-select">
+                <input type="text" class="optimizer-search" placeholder="Suchen..." data-i18n-placeholder="optimizer.search_placeholder">
+                <div class="optimizer-actions">
+                  <button type="button" class="optimizer-btn" data-action="toggle-all" title="Alle auswählen/abwählen" aria-label="Alle auswählen/abwählen">
+                    <svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>
+                  </button>
+                </div>
+                <div class="optimizer-options" id="optimizer-overlay-skill-options"></div>
+                <div class="optimizer-selected" id="optimizer-overlay-skill-selected"></div>
+              </div>
+            </details>
+          </div>
+          <div class="optimizer-context hidden" id="optimizer-overlay-context">
+            <label data-i18n="optimizer.context">Context:</label>
+            <div class="optimizer-context-inner">
+              <label data-i18n="optimizer.system_prompt">Systemprompt:</label>
+              <div class="optimizer-context-text" id="optimizer-overlay-context-text"></div>
+            </div>
+          </div>
+          <div class="optimizer-input-row">
+            <button class="icon-btn optimizer-run-btn" id="optimizer-overlay-run-btn" title="Analyse starten" aria-label="Analyse starten"
+                    data-i18n-title="optimizer.run" data-i18n-aria="optimizer.run">
+              <svg class="icon" aria-hidden="true"><use href="#i-play"></use></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card chat-card">
+      <div class="card-header">
+        <h2><span data-i18n="chat.title">Chat</span> <span class="subtitle" id="chat-side-model-label"></span></h2>
+        <span class="chat-status" id="chat-side-status"></span>
+      </div>
+      <div class="card-body chat-body">
+        <div class="chat-messages" id="chat-side-messages" aria-live="polite"></div>
+        <div class="chat-input-row">
+          <button class="icon-btn" id="chat-config-btn" title="Analyst" aria-label="Analyst-Konfiguration öffnen">
+            <svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg>
+          </button>
+          <textarea id="chat-side-input" rows="1" placeholder="Nachricht schreiben …" aria-label="Nachricht"
+                    data-i18n-placeholder="chat.placeholder"></textarea>
+          <button class="icon-btn chat-send-btn" id="chat-side-send-btn" title="Senden" aria-label="Senden"
+                  data-i18n-title="chat.send" data-i18n-aria="chat.send">
+            <svg class="icon" aria-hidden="true"><use href="#i-send"></use></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script src="/static/markdown.js?v=1"></script>
+<script src="/static/app.js?v=142"></script>
+</body>
+</html>

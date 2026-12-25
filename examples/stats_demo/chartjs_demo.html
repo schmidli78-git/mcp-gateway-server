@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCP Gateway — Statistik-Beispiel (Chart.js)</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --text:#222; --muted:#666; --border:#ddd; }
+  body { font-family: system-ui, sans-serif; margin:0; background:var(--bg); color:var(--text); }
+  .wrap { max-width:1100px; margin:0 auto; padding:1.5rem; }
+  h1 { font-size:1.3rem; }
+  .cards { display:grid; grid-template-columns:repeat(4,1fr); gap:1rem; margin-bottom:1.5rem; }
+  .card { background:var(--card); border-radius:8px; padding:1rem; box-shadow:0 1px 3px rgba(0,0,0,.08); text-align:center; }
+  .card .num { font-size:2rem; font-weight:700; }
+  .card .lbl { font-size:.8rem; color:var(--muted); margin-top:.3rem; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom:1.5rem; }
+  .chart-card { background:var(--card); border-radius:8px; padding:1rem; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  .chart-card h3 { font-size:1rem; margin:0 0 .5rem; }
+  table { width:100%; border-collapse:collapse; font-size:.85rem; }
+  th { text-align:left; padding:.3rem .5rem; background:#f0f0f0; font-weight:600; }
+  td { padding:.35rem .5rem; border-bottom:1px solid var(--border); }
+  .note { font-size:.8rem; color:var(--muted); margin-top:1rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>MCP Gateway — Statistik-Beispiel (Chart.js)</h1>
+  <p class="note">Demo mit Beispieldaten — so würde das Statistik-Tab im Gateway aussehen, wenn Chart.js statt der handgezeichneten Canvas-Charts verwendet wird.</p>
+
+  <!-- Stat-Boxen (wie Grafana-Zeile 1) -->
+  <div class="cards">
+    <div class="card"><div class="num" style="color:#007bff;">143</div><div class="lbl">Total - Tools</div></div>
+    <div class="card"><div class="num" style="color:#28a745;">39</div><div class="lbl">Active - Tools</div></div>
+    <div class="card"><div class="num" style="color:#ffc107;">85</div><div class="lbl">Search - Tools</div></div>
+    <div class="card"><div class="num" style="color:#dc3545;">19</div><div class="lbl">Disabled - Tools</div></div>
+  </div>
+  <div class="cards">
+    <div class="card"><div class="num">1284</div><div class="lbl">Tool-Aufrufe gesamt</div></div>
+    <div class="card"><div class="num">47</div><div class="lbl">Tool-Fehler gesamt</div></div>
+    <div class="card"><div class="num">3.7%</div><div class="lbl">Fehlerquote</div></div>
+    <div class="card"><div class="num">5</div><div class="lbl">Upstreams</div></div>
+  </div>
+
+  <!-- Diagramm: Tool-Aufrufe pro Tag (Linie) -->
+  <div class="grid2">
+    <div class="chart-card">
+      <h3>Tool-Aufrufe pro Tag</h3>
+      <canvas id="dayChart"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3>Tool-Aufrufe pro Tool (Top 10)</h3>
+      <canvas id="toolChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Diagramm: Zustände pro Upstream (gestapelt) -->
+  <div class="chart-card" style="margin-bottom:1.5rem;">
+    <h3>Tool-Zustände pro Upstream</h3>
+    <canvas id="stateChart"></canvas>
+  </div>
+
+  <!-- Tabelle: Top Tools -->
+  <div class="chart-card">
+    <h3>Am meisten verwendete Tools</h3>
+    <table>
+      <thead><tr><th>Tool</th><th>Upstream</th><th>Aufrufe</th><th>Fehler</th></tr></thead>
+      <tbody>
+        <tr><td>music-assistant__control_player</td><td>music-assistant</td><td>238</td><td>2</td></tr>
+        <tr><td>search</td><td>gateway</td><td>136</td><td>0</td></tr>
+        <tr><td>music-assistant__get_players</td><td>music-assistant</td><td>76</td><td>1</td></tr>
+        <tr><td>run</td><td>terminal</td><td>50</td><td>3</td></tr>
+        <tr><td>tvbox__switch_channel</td><td>tvbox</td><td>42</td><td>0</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p class="note">Alle Daten sind Beispieldaten. Im echten Gateway würden sie aus <code>/api/stats</code> (Audit-Log) und <code>/metrics</code> (Prometheus) geladen.</p>
+</div>
+
+<script>
+// --- Beispieldaten (wie /api/stats zurückgeben würde) ---
+const dayData = {
+  labels: ['2025-12-01','2025-12-02','2025-12-03','2025-12-04','2025-12-05','2025-12-06','2025-12-07','2025-12-08','2025-12-09','2025-12-10','2025-12-11','2025-12-12','2025-12-13','2025-12-14','2025-12-15'],
+  calls: [12, 45, 78, 92, 65, 110, 88, 134, 156, 98, 145, 167, 123, 189, 201],
+  errors: [1, 3, 2, 5, 4, 2, 6, 3, 7, 2, 4, 5, 3, 6, 4]
+};
+
+const toolData = {
+  labels: ['music-assistant__control_player','search','music-assistant__get_players','run','tvbox__switch_channel','read','write','list','execute','play'],
+  calls: [238, 136, 76, 50, 42, 38, 31, 28, 22, 18]
+};
+
+const stateData = {
+  labels: ['tvbox','music-assistant','terminal','echo_demo','gateway'],
+  active: [12, 15, 8, 3, 1],
+  search: [5, 10, 2, 1, 0],
+  disabled: [3, 5, 1, 0, 0]
+};
+
+// --- Chart.js Diagramme ---
+
+// 1. Linie: Aufrufe pro Tag
+new Chart(document.getElementById('dayChart'), {
+  type: 'line',
+  data: {
+    labels: dayData.labels,
+    datasets: [
+      { label: 'Aufrufe', data: dayData.calls, borderColor: '#007bff', backgroundColor: 'rgba(0,123,255,.1)', fill: true, tension: .3 },
+      { label: 'Fehler', data: dayData.errors, borderColor: '#dc3545', backgroundColor: 'rgba(220,53,69,.1)', fill: true, tension: .3 }
+    ]
+  },
+  options: { responsive: true, plugins: { legend: { position: 'top' } }, scales: { y: { beginAtZero: true } } }
+});
+
+// 2. Balken: Top 10 Tools
+new Chart(document.getElementById('toolChart'), {
+  type: 'bar',
+  data: {
+    labels: toolData.labels,
+    datasets: [{ label: 'Aufrufe', data: toolData.calls, backgroundColor: '#007bff' }]
+  },
+  options: { responsive: true, indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true } } }
+});
+
+// 3. Gestapelt: Zustände pro Upstream
+new Chart(document.getElementById('stateChart'), {
+  type: 'bar',
+  data: {
+    labels: stateData.labels,
+    datasets: [
+      { label: 'Active', data: stateData.active, backgroundColor: '#28a745' },
+      { label: 'Search', data: stateData.search, backgroundColor: '#ffc107' },
+      { label: 'Disabled', data: stateData.disabled, backgroundColor: '#dc3545' }
+    ]
+  },
+  options: { responsive: true, plugins: { legend: { position: 'top' } }, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } }
+});
+</script>
+</body>
+</html>
