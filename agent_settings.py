@@ -36,7 +36,7 @@ def F(key, group, type_, default, label, hint="", **kw):
     SCHEMA[key] = dict(group=group, type=type_, default=default, label=label, hint=hint, **kw)
 
 
-F("support_enabled", "support", "bool", True, "Assistent (Chat) aktivieren",
+F("support_enabled", "support", "bool", False, "Assistent aktivieren",
   "Zeigt den Chat an, in dem der Admin Fragen zur Bedienung und zur API stellen kann.")
 F("chat_display_mode", "support", "str", "content", "Anzeigemodus",
   "Wählt, wo der Chat angezeigt wird: im Inhaltsbereich (eigene Seite) "
@@ -266,6 +266,15 @@ def _migrate_chat_enabled(c: sqlite3.Connection) -> None:
                       (json.dumps(stored, ensure_ascii=False), srow[0]))
         except (ValueError, TypeError):
             pass
+    else:
+        # Keine vorhandene Konfiguration: Default ist jetzt "deaktiviert"
+        # (support_enabled=False). Die Migration muss den neuen Default
+        # setzen, damit eine frische Installation den Assistent nicht
+        # eingeschaltet vorfindet.
+        c.execute(
+            "INSERT INTO agent_settings(created, updated_by, data) VALUES (?,?,?)",
+            (time.time(), "migration", json.dumps({"support_enabled": False},
+                                                  ensure_ascii=False)))
     c.execute("INSERT INTO migration_flags(name, done) VALUES ('chat_enabled_merged', ?)",
               (time.time(),))
     # Explizit committen: _db() kann ohne Context-Manager aufgerufen werden

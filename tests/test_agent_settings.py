@@ -423,15 +423,15 @@ def test_chat_flags_in_schema(client):
     assert "chat_enabled" not in keys
     assert "support_enabled" in keys
     assert "chat_display_mode" in keys
-    # Defaults (support_enabled bleibt wie bisher fuer neue Installationen)
+    # Defaults: Assistent ist nach Installation deaktiviert
     values = resp.json()["values"]
     assert "chat_enabled" not in values
-    assert values["support_enabled"] is True
+    assert values["support_enabled"] is False
     assert values["chat_display_mode"] == "content"
     # Label und Hinweis des Assistent-Schalters
     support_group = next(g for g in schema if g["id"] == "support")
     field = next(f for f in support_group["fields"] if f["key"] == "support_enabled")
-    assert field["label"] == "Assistent (Chat) aktivieren"
+    assert field["label"] == "Assistent aktivieren"
     assert field["hint"] == "Zeigt den Chat an, in dem der Admin Fragen zur Bedienung und zur API stellen kann."
     # Hinweis des Optimierers
     optimizer_group = next(g for g in schema if g["id"] == "optimizer")
@@ -441,11 +441,15 @@ def test_chat_flags_in_schema(client):
 
 def test_chat_endpoint_requires_admin(client):
     """Chat-Endpunkt ist nur für Admins (require_admin_or_403)."""
-    # Der Test-Client ist Admin — Endpunkt sollte erreichbar sein
-    # (auch wenn kein Profil konfiguriert ist, dann 409)
+    # Assistent ist nach Installation deaktiviert -> 403
     resp = client.post("/api/agent/chat", json={"message": "Hallo"},
                        headers={"Origin": "http://testserver"})
-    # Entweder 200 (Profil konfiguriert) oder 409 (kein Profil)
+    assert resp.status_code == 403
+    # Nach Aktivierung: 200 (Profil konfiguriert) oder 409 (kein Profil)
+    client.put("/api/agent/settings", json={"support_enabled": True},
+               headers={"Origin": "http://testserver"})
+    resp = client.post("/api/agent/chat", json={"message": "Hallo"},
+                       headers={"Origin": "http://testserver"})
     assert resp.status_code in (200, 409)
 
 

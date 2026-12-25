@@ -158,12 +158,12 @@ def test_nav_profile_llm_validation(client):
 # Vorbedingungs-Hinweise + System-Subtabs + Statistiken-Boxen (HTML/JS)
 # ---------------------------------------------------------------------------
 
-def test_home_precondition_hints_present():
+def test_home_precondition_hints_removed():
+    """Die Startseite-Hinweise (Vorbedingungs-Warnboxen) wurden entfernt."""
     from pathlib import Path
     html = (Path(__file__).parent.parent / "templates" / "web_ui.html").read_text(encoding="utf-8")
-    assert 'id="home-hint-no-upstreams"' in html
-    assert 'id="home-hint-no-llm"' in html
-    assert 'class="hint-box hidden"' in html
+    assert 'id="home-hint-no-upstreams"' not in html
+    assert 'id="home-hint-no-llm"' not in html
 
 
 def test_system_subtabs_present():

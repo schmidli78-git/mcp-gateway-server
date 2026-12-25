@@ -80,14 +80,13 @@ def server(tmp_path_factory):
     sessions_file = tmp_path / "sessions.json"
 
     import gateway as gw_module
-    import agent_settings as agent_mod
     old_users = gw_module.USERS_PATH
     old_sessions = gw_module.SESSION_PATH
-    old_db = agent_mod.DB_PATH
     gw_module.USERS_PATH = users_file
     gw_module.SESSION_PATH = sessions_file
-    # Agent-Settings-DB in tmp-Verzeichnis (sonst wird die echte DB verwendet)
-    agent_mod.DB_PATH = str(tmp_path / "agent_settings.db")
+    # Agent-Settings-DB: wird von conftest._isolate_all_paths pro Test
+    # auf tmp_path gesetzt — hier NICHT patchen, damit PUT und GET im
+    # Test dieselbe DB verwenden.
 
     cfg = GatewayConfig()
     cfg.upstreams = []
@@ -128,31 +127,8 @@ def session_cookie(server):
     except Exception as e:
         pytest.skip(f"Login fehlgeschlagen: {e}")
 
-    # Chat-Settings aktivieren (support_enabled=True, chat_display_mode=content)
-    # content-Mode: Nav-Item sichtbar, Chat als eigene Seite
-    import urllib.request as ur
-    settings_body = json.dumps({"support_enabled": True, "chat_display_mode": "content"}).encode()
-    req2 = ur.Request(f"{base_url}/api/agent/settings", data=settings_body,
-                      headers={"Origin": base_url,
-                               "Content-Type": "application/json",
-                               "Cookie": f"gw_session={token}"})
-    req2.get_method = lambda: "PUT"
-    try:
-        resp2 = ur.urlopen(req2)
-        print(f"[DEBUG] PUT settings result: {resp2.read()}")
-    except Exception as e:
-        print(f"[DEBUG] PUT settings failed: {e}")
-
-    # Verifizieren dass Settings gesetzt wurden
-    req3 = ur.Request(f"{base_url}/api/agent/settings",
-                      headers={"Cookie": f"gw_session={token}", "Origin": base_url})
-    try:
-        resp3 = ur.urlopen(req3)
-        vals = json.loads(resp3.read())
-        print(f"[DEBUG] GET settings: support_enabled={vals['values'].get('support_enabled')}")
-    except Exception as e:
-        print(f"[DEBUG] GET settings failed: {e}")
-
+    # Chat-Settings werden im Test selbst gesetzt (nach conftest-DB-Path-Patch),
+    # damit PUT und GET dieselbe DB verwenden.
     return token
 
 
@@ -163,6 +139,17 @@ def test_chat_send_button(server, session_cookie):
     _browser_test_guard()
     base_url, _, _ = server
     errors = []
+    # Chat-Settings aktivieren (support_enabled=True, chat_display_mode=content)
+    # hier im Test (nach conftest-DB-Path-Patch), damit PUT und GET
+    # dieselbe DB verwenden.
+    import urllib.request as ur
+    settings_body = json.dumps({"support_enabled": True, "chat_display_mode": "content"}).encode()
+    req2 = ur.Request(f"{base_url}/api/agent/settings", data=settings_body,
+                      headers={"Origin": base_url,
+                               "Content-Type": "application/json",
+                               "Cookie": f"gw_session={session_cookie}"})
+    req2.get_method = lambda: "PUT"
+    ur.urlopen(req2)
     with sync_playwright() as p:
         browser = p.chromium.launch(env=_chromium_env(), args=CHROMIUM_ARGS)
         page = browser.new_page(viewport={"width": 1280, "height": 800})

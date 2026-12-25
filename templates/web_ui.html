@@ -272,9 +272,6 @@
         <div class="stat" id="stat-connected"></div>
         <div class="stat stat-time" id="stat-time"></div>
       </div>
-      <!-- Vorbedingungs-Hinweise (dynamisch, app.js) -->
-      <div class="hint-box hidden" id="home-hint-no-upstreams" data-i18n="home.hint_no_upstreams">Bitte zuerst einen Tool-Server in System → Tool-Server konfigurieren</div>
-      <div class="hint-box hidden" id="home-hint-no-llm" data-i18n="home.hint_no_llm">Bitte zuerst ein LLM-Profil unter System → LLM konfigurieren</div>
       <!-- Startseite: 2 transparente Boxen nebeneinander -->
       <div class="home-columns">
         <div class="home-col">
@@ -286,15 +283,15 @@
               <table class="home-steps-table">
                 <tbody>
                   <tr data-step="server">
-                    <td><button class="home-step-link" data-goto="settings:system-tool-server" data-i18n="home.step_server">Tool-Server konfigurieren (System → Tool-Server)</button></td>
+                    <td><button class="home-step-link" data-goto="settings:system-tool-server" data-i18n="home.step_server">Tool-Server konfigurieren</button></td>
                     <td class="home-step-status"></td>
                   </tr>
                   <tr data-step="skill">
-                    <td><button class="home-step-link" data-goto="settings:system-tool-server" data-i18n="home.step_skill">Skill Server konfigurieren (System → Tool-Server)</button></td>
+                    <td><button class="home-step-link" data-goto="settings:system-tool-server" data-i18n="home.step_skill">Skill Server konfigurieren</button></td>
                     <td class="home-step-status"></td>
                   </tr>
                   <tr data-step="profile">
-                    <td><button class="home-step-link" data-goto="navprofile" data-i18n="home.step_profile">Profil anlegen (Profile)</button></td>
+                    <td><button class="home-step-link" data-goto="navprofile" data-i18n="home.step_profile">Profil anlegen</button></td>
                     <td class="home-step-status"></td>
                   </tr>
                 </tbody>
@@ -309,19 +306,19 @@
               <table class="home-steps-table">
                 <tbody>
                   <tr data-step="llm">
-                    <td><button class="home-step-link" data-goto="settings:system-llm" data-i18n="home.ai_step_llm">LLM-Profil konfigurieren (System → LLM)</button></td>
+                    <td><button class="home-step-link" data-goto="settings:system-llm" data-i18n="home.ai_step_llm">LLM-Profil konfigurieren</button></td>
                     <td class="home-step-status"></td>
                   </tr>
                   <tr data-step="support">
-                    <td><button class="home-step-link" data-goto="settings:system-assistent" data-i18n="home.ai_step_support">Assistent aktivieren (System → Assistent)</button></td>
+                    <td><button class="home-step-link" data-goto="settings:system-assistent" data-i18n="home.ai_step_support">Assistent aktivieren</button></td>
                     <td class="home-step-status"></td>
                   </tr>
                   <tr data-step="optimizer">
-                    <td><button class="home-step-link" data-goto="settings:system-assistent" data-i18n="home.ai_step_optimizer">Optimierer aktivieren (System → Assistent)</button></td>
+                    <td><button class="home-step-link" data-goto="settings:system-assistent" data-i18n="home.ai_step_optimizer">Optimierer aktivieren</button></td>
                     <td class="home-step-status"></td>
                   </tr>
                   <tr data-step="sysprompt">
-                    <td><button class="home-step-link" data-goto="navprofile" data-i18n="home.ai_step_sysprompt">Systemprompt im Profil erfassen (Profile)</button></td>
+                    <td><button class="home-step-link" data-goto="navprofile" data-i18n="home.ai_step_sysprompt">Systemprompt im Profil erfassen</button></td>
                     <td class="home-step-status"></td>
                   </tr>
                 </tbody>
@@ -1284,6 +1281,6 @@ Content-Type: application/json
 </div>
 
 <script src="/static/markdown.js?v=1"></script>
-<script src="/static/app.js?v=142"></script>
+<script src="/static/app.js?v=143"></script>
 </body>
 </html>

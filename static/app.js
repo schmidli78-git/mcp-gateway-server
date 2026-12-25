@@ -698,12 +698,8 @@ function _updateNavProfileHints(name) {
   if (hintLlm) hintLlm.classList.toggle('hidden', _llmProfiles.length > 0);
 }
 
-// Startseite: Vorbedingungs-Hinweise aktualisieren
+// Startseite: Schritt-Status aktualisieren (Hinweise entfernt)
 function updateHomeHints() {
-  const hintUps = document.getElementById('home-hint-no-upstreams');
-  if (hintUps) hintUps.classList.toggle('hidden', (_allUpstreams || []).length > 0);
-  const hintLlm = document.getElementById('home-hint-no-llm');
-  if (hintLlm) hintLlm.classList.toggle('hidden', _llmProfiles.length > 0);
   updateHomeStepStatus();
 }
 
@@ -1474,14 +1470,6 @@ function renderSystemAssistentForm() {
   const container = document.getElementById('system-assistent-form');
   if (!container) return;
   container.innerHTML = '';
-  // Hinweis, wenn kein LLM-Profil konfiguriert ist
-  if (!_llmProfiles.length) {
-    const hint = document.createElement('div');
-    hint.className = 'hint-box';
-    hint.dataset.i18n = 'home.hint_no_llm';
-    hint.textContent = t('home.hint_no_llm');
-    container.appendChild(hint);
-  }
   // Support-Felder aus dem Schema (Gruppe "support")
   const schema = (_agentSchema || []).find(g => g.id === 'support');
   if (schema) {
@@ -2453,9 +2441,6 @@ function buildEditFormHtml(u) {
         <label for="edit-token">Token (Bearer):</label>
         <input id="edit-token" type="password" value="" placeholder="${u.has_token ? '●●●●●●●● (gesetzt)' : 'optional'}">
       </div>
-      <label class="checkbox-label">
-        <input type="checkbox" id="edit-clear-token"> Token entfernen
-      </label>
     </form>
   `;
 }
@@ -2635,7 +2620,7 @@ function updateHomeStepStatus() {
 function showAddModal() {
   const prevFocus = document.activeElement;
   const m = openModal({
-    title: 'Neuen Upstream anlegen',
+    title: 'Neuen Toolserver anlegen',
     bodyHtml: `
       <label for="add-name">Name:</label>
       <input id="add-name" placeholder="z.B. mein_server">
@@ -2659,10 +2644,7 @@ function showAddModal() {
       <label for="add-prefix">Tool-Prefix:</label>
       <input id="add-prefix" placeholder="optional (leer = auto aus Name)">
       <label for="add-token">Token (Bearer):</label>
-      <div class="token-row">
-        <input id="add-token" type="password" placeholder="optional">
-        <button type="button" class="btn btn-small" id="add-generate-token">generieren</button>
-      </div>`,
+      <input id="add-token" type="password" placeholder="optional">`,
     buttons: [
       { label: 'anlegen & verbinden', primary: true, onClick: () => saveAdd() },
       { label: 'abbrechen', onClick: () => closeAddModal() },
@@ -2671,14 +2653,6 @@ function showAddModal() {
   });
   m.overlay.id = 'add-modal';
   document.getElementById('add-transport').addEventListener('change', toggleAddTransport);
-  // Token generieren: neues Bearer-Token erzeugen und ins Feld schreiben
-  document.getElementById('add-generate-token').addEventListener('click', () => {
-    // Für einen noch nicht angelegten Upstream wird ein lokales Token erzeugt
-    const token = Array.from(crypto.getRandomValues(new Uint8Array(24)))
-      .map(b => b.toString(16).padStart(2, '0')).join('');
-    document.getElementById('add-token').value = token;
-    notify('Token generiert');
-  });
 }
 
 function closeAddModal() {
@@ -2773,7 +2747,6 @@ async function saveEdit(name) {
   // transport wird nicht gesendet (Backend sperrt die Änderung)
   // Token nur senden, wenn es eingegeben wurde oder explizit gelöscht werden soll
   if (v('edit-token')) body.token = v('edit-token');
-  if (document.getElementById('edit-clear-token')?.checked) body.clear_token = true;
 
   try {
     await api(`/api/upstreams/${enc(name)}`, { method: 'PUT', body: JSON.stringify(body) });
@@ -4903,7 +4876,7 @@ const _saveAgentBtn = document.getElementById('save-agent-settings-btn');
 if (_saveAgentBtn) _saveAgentBtn.addEventListener('click', saveAgentSettings);
 const _addLlmBtn = document.getElementById('add-llm-profile-btn');
 if (_addLlmBtn) _addLlmBtn.addEventListener('click', () => showLlmProfileModal(null));
-// System → Tool-Server: Neuen Upstream anlegen (Modal)
+// System → Tool-Server: Neuen Toolserver anlegen (Modal)
 const _addUpBtn = document.getElementById('add-upstream-btn');
 if (_addUpBtn) _addUpBtn.addEventListener('click', () => showAddModal());
 
