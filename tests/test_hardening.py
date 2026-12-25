@@ -482,3 +482,80 @@ def test_metrics_admin_session_still_works(tmp_path):
         client.post("/login", data={"username": "admin", "password": "admin-pass"},
                     headers={"Origin": "http://testserver"})
         assert client.get("/metrics").status_code == 200
+
+# ---------------------------------------------------------------------------
+# (i) stdio-Kommando-Validierung (integriert aus scripts/test_security_live.py;
+#     dort war die Erwartung "forbidden characters" veraltet — seit der
+#     Umstellung auf die Allowlist gilt: relativer Pfad / nicht in der
+#     Allowlist -> 400. Die Live-Variante gegen einen laufenden Server
+#     bleibt in scripts/test_security_live.py als manuelles Werkzeug.)
+# ---------------------------------------------------------------------------
+
+def test_stdio_command_validation_400(tmp_path):
+    """stdio-Upstream mit ungültigem Kommando -> 400 (Allowlist-Verhalten)."""
+    users_file = tmp_path / "users.json"
+    users_file.write_text(json.dumps({
+        "admin": {"password_hash": hash_password("admin-pass")}
+    }))
+    cfg = GatewayConfig()
+    cfg.upstreams = []
+    cfg.stdio_allowed_commands = ["/usr/bin/python3"]
+    gw = Gateway(cfg)
+    app = build_web_app(gw)
+
+    with patch("gateway.USERS_PATH", users_file), \
+         patch("gateway.SESSION_PATH", tmp_path / "sessions.json"), \
+         patch("config.CONFIG_PATH", tmp_path / "config.json"), \
+         TestClient(app) as client:
+        client.post("/login", data={"username": "admin", "password": "admin-pass"},
+                    headers={"Origin": "http://testserver"})
+
+        # Relativer Pfad -> 400 "absolute path"
+        resp = client.post("/api/upstreams",
+                           json={"name": "test-relative", "transport": "stdio",
+                                 "command": "./malicious.sh", "args": []},
+                           headers={"Origin": "http://testserver"})
+        assert resp.status_code == 400
+        assert "absolute path" in resp.json().get("detail", "")
+
+        # Kommando nicht in der Allowlist -> 400
+        resp = client.post("/api/upstreams",
+                           json={"name": "test-not-allowed", "transport": "stdio",
+                                 "command": "/bin/bash", "args": []},
+                           headers={"Origin": "http://testserver"})
+        assert resp.status_code == 400
+        assert "not in stdio_allowed_commands" in resp.json().get("detail", "")
+
+        # Verbotenes Interpreter-Flag -> 400
+        resp = client.post("/api/upstreams",
+                           json={"name": "test-flag", "transport": "stdio",
+                                 "command": "/usr/bin/python3",
+                                 "args": ["-c", "print('x')"]},
+                           headers={"Origin": "http://testserver"})
+        assert resp.status_code == 400
+        assert "forbidden interpreter flag" in resp.json().get("detail", "")
+
+        # stdio komplett deaktiviert (leere Allowlist) -> 400
+        cfg2 = GatewayConfig()
+        cfg2.stdio_allowed_commands = []
+        gw2 = Gateway(cfg2)
+        with pytest.raises(ValueError):
+            gw2._validate_stdio_command("/usr/bin/python3", [])
+
+
+def test_stdio_env_sanitizing_allowlist():
+    """Env-Sanitizing (integriert aus scripts/test_env_sanitizing.py):
+    nur erlaubte Env-Variablen werden durchgelassen; benutzerdefinierte
+    u.env-Werte werden zusätzlich gesetzt, aber mit verbotenen Präfixen
+    abgelehnt."""
+    cfg = GatewayConfig()
+    gw = Gateway(cfg)
+    # Verbotene Präfixe
+    with pytest.raises(ValueError):
+        gw._validate_stdio_env({"LD_PRELOAD": "x"})
+    with pytest.raises(ValueError):
+        gw._validate_stdio_env({"NODE_OPTIONS": "x"})
+    with pytest.raises(ValueError):
+        gw._validate_stdio_env({"PYTHONPATH": "x"})
+    # Erlaubte Namen
+    gw._validate_stdio_env({"MY_VAR": "1", "TEST_STDIO_ENV": "hello"})
