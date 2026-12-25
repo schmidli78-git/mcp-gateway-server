@@ -274,27 +274,124 @@ def _migrate_chat_enabled(c: sqlite3.Connection) -> None:
     c.commit()
 
 
+class SecretKeyError(RuntimeError):
+    """AGENT_SECRET_KEY fehlt oder ist ungültig.
+
+    Wird geworfen, wenn ein LLM-API-Key verschlüsselt werden oder
+    entschlüsselt werden soll, aber kein gültiger Schlüssel vorhanden ist.
+    Es gibt KEINEN stillen Klartext-Fallback.
+    """
+
+
 def _fernet():
+    """Fernet-Instanz aus AGENT_SECRET_KEY.
+
+    Der Schlüssel muss ein urlsafe-base64-kodierter 32-Byte-Schlüssel sein
+    (z.B. `openssl rand -base64 32`). Wird er nicht gesetzt oder ist er
+    ungültig, wird SecretKeyError geworfen — kein stiller Klartext-Fallback.
+    """
     key = os.environ.get("AGENT_SECRET_KEY")
     if not key:
-        return None
+        raise SecretKeyError(
+            "AGENT_SECRET_KEY ist nicht gesetzt. LLM-API-Keys koennen nur "
+            "vershluesselt gespeichert werden. Bitte setzen (z.B. "
+            "'openssl rand -base64 32').")
     try:
         from cryptography.fernet import Fernet
         return Fernet(key.encode())
-    except ImportError:
-        return None
+    except ImportError as e:
+        raise SecretKeyError(
+            "Das 'cryptography'-Paket ist nicht installiert; "
+            "LLM-API-Keys koennen nicht verschluesselt werden.") from e
+    except (ValueError, TypeError) as e:
+        raise SecretKeyError(
+            "AGENT_SECRET_KEY ist ungueltig (erwartet urlsafe-base64 mit "
+            "32 Bytes, z.B. 'openssl rand -base64 32').") from e
+
+
+def _fernet_decrypt(f, token: str) -> str:
+    """Fernet-Entschlüsselung mit sauberer Fehlerbehandlung.
+
+    InvalidToken (z.B. Schlüsselwechsel oder beschädigter Wert) wird als
+    SecretKeyError geworfen — kein stiller Fallback, keine Roh-Exception.
+    """
+    from cryptography.fernet import InvalidToken
+    try:
+        return f.decrypt(token.encode()).decode()
+    except InvalidToken as e:
+        raise SecretKeyError(
+            "LLM-API-Key kann nicht entshluesselt werden: der "
+            "AGENT_SECRET_KEY passt nicht zum gespeicherten Wert "
+            "(Schlüsselwechsel?) oder der Wert ist beschaedigt.") from e
 
 
 def _enc(s: str) -> str:
+    """API-Key verschluesseln. Leerer Wert bleibt leer (kein Secret).
+
+    Wirft SecretKeyError, wenn ein nicht-leerer Key ohne gueltigen
+    Schluessel gespeichert werden soll.
+    """
+    if not s:
+        return ""
     f = _fernet()
-    return "enc:" + f.encrypt(s.encode()).decode() if (f and s) else s
+    return "enc:" + f.encrypt(s.encode()).decode()
 
 
 def _dec(s: str) -> str:
+    """API-Key entschlüsseln.
+
+    - "enc:"-Wert ohne gueltigen Schluessel -> SecretKeyError
+      (kein stiller Fallback auf Leerer-String oder Klartext).
+    - Klartext-Wert (Altbestand) -> unverändert zurückgegeben;
+      die Migration erfolgt explizit via migrate_plaintext_api_keys().
+    """
     if s.startswith("enc:"):
         f = _fernet()
-        return f.decrypt(s[4:].encode()).decode() if f else ""
+        return _fernet_decrypt(f, s[4:])
     return s
+
+
+def migrate_plaintext_api_keys() -> int:
+    """Bestehende Klartext-API-Keys idempotent verschlüsseln.
+
+    Läuft beim Start (gateway.main), wenn ein gültiger
+    AGENT_SECRET_KEY gesetzt ist. Nur nicht-leere, nicht bereits
+    verschlüsselte Werte (kein "enc:"-Präfix) werden migriert.
+    Bei fehlendem/ungültigem Schlüssel wird NICHTS geschrieben und
+    SecretKeyError geworfen (Aufrufer loggt die Warnung).
+
+    Gibt die Anzahl der migrierten Einträge zurück.
+    """
+    f = _fernet()  # wirft SecretKeyError wenn Key fehlt/ungueltig
+    migrated = 0
+    with _db() as c:
+        rows = c.execute(
+            "SELECT id, api_key FROM llm_profiles "
+            "WHERE api_key IS NOT NULL AND api_key != '' "
+            "AND api_key NOT LIKE 'enc:%'").fetchall()
+        for pid, stored in rows:
+            c.execute("UPDATE llm_profiles SET api_key=? WHERE id=?",
+                      ("enc:" + f.encrypt(stored.encode()).decode(), pid))
+            migrated += 1
+        # Auch die agent_settings-Historie durchsuchen (data ist JSON mit
+        # optionalem api_key-Feld). Nur die neuesten Eintraege migrieren,
+        # alte Versionen bleiben als Historie erhalten (api_key dort ist
+        # alt und wird von get_settings() nur aus der letzten Version
+        # gelesen — wir migrieren alle, damit nichts im Klartext bleibt).
+        srows = c.execute(
+            "SELECT version, data FROM agent_settings").fetchall()
+        for ver, data_str in srows:
+            try:
+                data = json.loads(data_str)
+            except (ValueError, TypeError):
+                continue
+            key = data.get("api_key")
+            if isinstance(key, str) and key and not key.startswith("enc:"):
+                data["api_key"] = "enc:" + f.encrypt(key.encode()).decode()
+                c.execute("UPDATE agent_settings SET data=? WHERE version=?",
+                          (json.dumps(data, ensure_ascii=False), ver))
+                migrated += 1
+    return migrated
 
 
 def get_settings() -> dict:
@@ -309,12 +406,37 @@ def get_settings() -> dict:
         row = c.execute("SELECT version, data FROM agent_settings ORDER BY version DESC LIMIT 1").fetchone()
     if row:
         stored = json.loads(row[1])
-        stored["api_key"] = _dec(stored.get("api_key", ""))
+        try:
+            stored["api_key"] = _dec(stored.get("api_key", ""))
+        except SecretKeyError:
+            # Kein gültiger Schlüssel: api_key bleibt leer, damit der
+            # Rest der Einstellungen (und die UI) ohne Datenverlust
+            # funktioniert. Der Fehler wird nicht verschluckt, aber
+            # auch nicht als Exception an den Client gegeben — der
+            # Key ist ein Secret und wird nie an Clients gesendet.
+            log_key_problem()
+            stored["api_key"] = ""
         d.update({k: v for k, v in stored.items() if k in SCHEMA or k in MODEL_KEYS})
         d["_version"] = row[0]
     else:
         d["_version"] = 0
     return d
+
+
+_key_problem_warned = False
+
+
+def log_key_problem():
+    """Einmalige Warnung, wenn ein verschlüsselter api_key nicht
+    entschlüsselbar ist (Key fehlt/ungültig). Kein Secret im Log."""
+    global _key_problem_warned
+    if not _key_problem_warned:
+        _key_problem_warned = True
+        import logging
+        logging.getLogger("mcp-gateway.agent_settings").warning(
+            "LLM-API-Key ist verschlüsselt, kann aber nicht entschlüsselt "
+            "werden (AGENT_SECRET_KEY fehlt oder ist ungültig). "
+            "Bitte gültigen Schlüssel setzen; der Key bleibt vorerst ungenutzt.")
 
 
 def public_settings() -> dict:
@@ -490,7 +612,11 @@ def list_profiles() -> list[dict]:
 
 
 def get_profile_internal(pid: int) -> dict | None:
-    """Volles Profil inkl. entschluesseltem API-Key — nur serverintern."""
+    """Volles Profil inkl. entschluesseltem API-Key — nur serverintern.
+
+    Bei fehlendem/ungueltigem AGENT_SECRET_KEY und einem verschluesselten
+    Key: api_key bleibt leer (Profil ohne Key nutzbar), einmalige Warnung.
+    """
     with _db() as c:
         r = c.execute(
             "SELECT id, name, base_url, api_key, model, request_timeout, enabled, "
@@ -501,7 +627,12 @@ def get_profile_internal(pid: int) -> dict | None:
         ).fetchone()
     if not r:
         return None
-    return {"id": r[0], "name": r[1], "base_url": r[2], "api_key": _dec(r[3] or ""),
+    try:
+        api_key = _dec(r[3] or "")
+    except SecretKeyError:
+        log_key_problem()
+        api_key = ""
+    return {"id": r[0], "name": r[1], "base_url": r[2], "api_key": api_key,
             "model": r[4], "request_timeout": r[5], "enabled": bool(r[6]),
             "temperature": r[7], "top_p": r[8], "top_k": r[9],
             "min_p": r[10], "presence_penalty": r[11],

@@ -8,6 +8,8 @@ Tests für die neue Nav-Struktur:
 
 Run: cd ~/mcp-gateway && .venv/bin/pytest tests/test_nav_profiles.py -v
 """
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -215,3 +217,100 @@ def test_app_js_has_nav_profile_functions():
     assert "agent-settings-form-logs" not in js
     # nav_profile wird an Chat/Analyse gesendet
     assert "nav_profile" in js
+
+# ---------------------------------------------------------------------------
+# Nav-Profil Persistenz: alle Felder überleben Neustart (config.save/load)
+# ---------------------------------------------------------------------------
+
+def test_nav_profile_full_persistence(client, tmp_path, monkeypatch):
+    """Alle Nav-Profil-Felder werden gespeichert und nach einem
+    'Neustart' (config.save -> config.load) vollständig wiederhergestellt,
+    inklusive tool_states, icon, system_prompt, skill_server."""
+    import config
+    cfg_file = tmp_path / "cfg.json"
+    monkeypatch.setattr(config, "CONFIG_PATH", cfg_file)
+
+    _add_upstream(client, "test-up")
+    pid = _add_llm_profile(client, "llama")
+
+    # Anlegen mit allen Feldern
+    resp = client.post("/api/nav-profiles", json={
+        "name": "voll",
+        "upstreams": ["test-up"],
+        "chat_profile_id": pid,
+        "analysis_profile_id": pid,
+        "icon": "i-home",
+        "system_prompt": "Antworte kurz.",
+        "skill_server": "test-up",
+        "tool_states": {},
+    }, headers={"Origin": "http://testserver"})
+    assert resp.status_code == 200, resp.text
+
+    # 'Neustart' simulieren: die API hat bereits config.save() aufgerufen;
+    # config.load() liest die gespeicherte Datei.
+    cfg = config.load()
+    assert len(cfg.nav_profiles) == 1
+    np = cfg.nav_profiles[0]
+    assert np.name == "voll"
+    assert np.upstreams == ["test-up"]
+    assert np.chat_profile_id == pid
+    assert np.analysis_profile_id == pid
+    assert np.icon == "i-home"
+    assert np.system_prompt == "Antworte kurz."
+    assert np.skill_server == "test-up"
+    assert np.tool_states == {}
+
+    # Update: Werte ändern, dann erneut persistieren + laden
+    resp = client.put("/api/nav-profiles/voll", json={
+        "upstreams": ["test-up"],
+        "chat_profile_id": None,
+        "analysis_profile_id": None,
+        "icon": "i-star",
+        "system_prompt": "",
+        "skill_server": "",
+        "tool_states": {},
+    }, headers={"Origin": "http://testserver"})
+    assert resp.status_code == 200
+
+    cfg2 = config.load()
+    np2 = cfg2.nav_profiles[0]
+    assert np2.chat_profile_id is None
+    assert np2.icon == "i-star"
+    assert np2.system_prompt == ""
+    assert np2.skill_server == ""
+
+
+def test_nav_profile_legacy_config_defaults(tmp_path, monkeypatch):
+    """Altbestand: nav_profiles ohne optionale Felder laden mit Defaults
+    (icon=i-star, leere tool_states/system_prompt/skill_server)."""
+    import config
+    cfg_file = tmp_path / "cfg.json"
+    cfg_file.write_text(json.dumps({
+        "nav_profiles": [{"name": "alt", "upstreams": ["x"]}],
+    }))
+    monkeypatch.setattr(config, "CONFIG_PATH", cfg_file)
+    cfg = config.load()
+    np = cfg.nav_profiles[0]
+    assert np.name == "alt"
+    assert np.icon == "i-star"
+    assert np.tool_states == {}
+    assert np.system_prompt == ""
+    assert np.skill_server == ""
+    # Speichern + erneutes Laden erhält die Defaults
+    config.save(cfg)
+    cfg2 = config.load()
+    assert cfg2.nav_profiles[0].icon == "i-star"
+
+
+def test_git_repo_persistence(tmp_path, monkeypatch):
+    """Upstream git_repo überlebt save/load (Regression Prompt 1)."""
+    import config
+    cfg_file = tmp_path / "cfg.json"
+    monkeypatch.setattr(config, "CONFIG_PATH", cfg_file)
+    cfg = config.GatewayConfig()
+    cfg.upstreams = [config.UpstreamConfig(
+        name="u", transport="streamable_http",
+        url="http://x:1/mcp", git_repo="https://example.com/repo.git")]
+    config.save(cfg)
+    cfg2 = config.load()
+    assert cfg2.upstreams[0].git_repo == "https://example.com/repo.git"

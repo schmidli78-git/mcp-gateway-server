@@ -1103,3 +1103,81 @@ class TestBootstrapTokenGeneration:
         password = secrets.token_urlsafe(12)  # 12 bytes = 16 chars base64
         
         assert len(password) >= 16, f"Password too short: {len(password)} chars"
+
+
+class TestFirstStartConfigProtection:
+    """Phase 5 (Prompt 2): Erststart-Konfiguration darf niemals
+    ungefragt überschrieben werden — Regressionsschutz für den P0-Fix."""
+
+    def test_restart_preserves_individual_changes(self, tmp_path, monkeypatch):
+        """Neustart nach individuellen Änderungen: Werte bleiben erhalten,
+        Tokens werden nicht neu generiert."""
+        import config
+        config_file = tmp_path / "config.json"
+        config_file.write_text(json.dumps({
+            "host": "10.0.0.5",
+            "port": 8888,
+            "mcp_token": "existing-token-12345678901234567890",
+            "metrics_token": "existing-metrics-1234567890123456789",
+            "profiles": {"p": {"token": "pt"}},
+            "upstreams": [{"name": "u", "transport": "streamable_http",
+                           "url": "http://x:1/mcp"}],
+        }))
+        monkeypatch.setattr(config, "CONFIG_PATH", config_file)
+
+        cfg = config.load()
+        assert cfg.host == "10.0.0.5"
+        assert cfg.port == 8888
+        assert cfg.mcp_token == "existing-token-12345678901234567890"
+        assert cfg.metrics_token == "existing-metrics-1234567890123456789"
+
+        # Zweiter Start (Neustart): nichts ändert sich
+        cfg2 = config.load()
+        assert cfg2.mcp_token == cfg.mcp_token
+        assert cfg2.metrics_token == cfg.metrics_token
+        assert cfg2.host == "10.0.0.5"
+        saved = json.loads(config_file.read_text())
+        assert saved["mcp_token"] == "existing-token-12345678901234567890"
+
+    def test_partial_config_missing_optional_values(self, tmp_path, monkeypatch):
+        """Teilweise vorhandene Konfiguration: fehlende optionale Werte
+        bekommen Defaults, vorhandene Werte bleiben erhalten."""
+        import config
+        config_file = tmp_path / "config.json"
+        config_file.write_text(json.dumps({"port": 9000}))
+        monkeypatch.setattr(config, "CONFIG_PATH", config_file)
+
+        cfg = config.load()
+        assert cfg.port == 9000
+        assert cfg.host == "0.0.0.0"          # Default
+        assert cfg.keepalive_interval == 30.0  # Default
+        assert cfg.profiles == {}
+        assert cfg.upstreams == []
+        assert not config.is_placeholder_token(cfg.mcp_token)
+
+    def test_empty_config_file_first_start(self, tmp_path, monkeypatch):
+        """Leere config.json: Defaults + generierte Tokens, kein Absturz."""
+        import config
+        config_file = tmp_path / "config.json"
+        config_file.write_text("")
+        monkeypatch.setattr(config, "CONFIG_PATH", config_file)
+
+        cfg = config.load()
+        assert cfg.port == 8765
+        assert not config.is_placeholder_token(cfg.mcp_token)
+        saved = json.loads(config_file.read_text())
+        assert saved["mcp_token"] == cfg.mcp_token
+
+    def test_broken_config_quarantined_not_overwritten_silently(self, tmp_path, monkeypatch):
+        """Defekte config.json: als *.broken gesichert, mit Defaults
+        gestartet — die defekte Datei bleibt als *.broken erhalten."""
+        import config
+        config_file = tmp_path / "config.json"
+        config_file.write_text("{not json at all")
+        monkeypatch.setattr(config, "CONFIG_PATH", config_file)
+
+        cfg = config.load()
+        assert cfg.port == 8765  # Default
+        broken = tmp_path / "config.json.broken"
+        assert broken.exists()
+        assert broken.read_text() == "{not json at all"

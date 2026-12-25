@@ -632,7 +632,12 @@ def build_web_app(gateway: Gateway) -> FastAPI:
         require_admin_or_403(request)
         body = await request.json()
         user = get_user_from_session(request) or {}
-        version, errors = agent_settings.save_settings(body, user.get("username", "admin"))
+        try:
+            version, errors = agent_settings.save_settings(body, user.get("username", "admin"))
+        except agent_settings.SecretKeyError as e:
+            # API-Key kann nicht verschlüsselt werden (Key fehlt/ungültig).
+            # Kein Klartext-Fallback — mit verständlicher Meldung ablehnen.
+            raise HTTPException(503, {"error": str(e)})
         if errors:
             raise HTTPException(422, {"error": "Einige Eingaben sind ungueltig.", "fields": errors})
         return {"version": version}
@@ -646,7 +651,10 @@ def build_web_app(gateway: Gateway) -> FastAPI:
     async def api_llm_profile_create(request: Request):
         require_admin_or_403(request)
         body = await request.json()
-        pid, errors = agent_settings.create_profile(body)
+        try:
+            pid, errors = agent_settings.create_profile(body)
+        except agent_settings.SecretKeyError as e:
+            raise HTTPException(503, {"error": str(e)})
         if errors:
             raise HTTPException(422, {"error": "Ungueltige Eingaben.", "fields": errors})
         return {"id": pid}
@@ -655,7 +663,10 @@ def build_web_app(gateway: Gateway) -> FastAPI:
     async def api_llm_profile_update(request: Request, pid: int):
         require_admin_or_403(request)
         body = await request.json()
-        ok, errors = agent_settings.update_profile(pid, body)
+        try:
+            ok, errors = agent_settings.update_profile(pid, body)
+        except agent_settings.SecretKeyError as e:
+            raise HTTPException(503, {"error": str(e)})
         if not ok:
             raise HTTPException(404 if "id" in errors else 422,
                                 {"error": "Aenderung fehlgeschlagen.", "fields": errors})

@@ -1438,6 +1438,18 @@ async def main():
         log.warning("Bootstrap-Benutzer 'admin' angelegt — Einmalpasswort: %s "
                     "(bitte sofort ändern; wird nicht erneut angezeigt)", bootstrap_password)
     
+    # LLM-API-Keys migrieren: vorhandene Klartext-Keys in agent_settings.db
+    # idempotent verschlüsseln (nur wenn AGENT_SECRET_KEY gesetzt und gültig).
+    # Kein stiller Klartext-Fallback; Fehler wird geloggt, der Start
+    # wird nicht abgebrochen (Daten bleiben erhalten).
+    try:
+        import agent_settings
+        n = agent_settings.migrate_plaintext_api_keys()
+        if n:
+            log.info("%d Klartext-LLM-API-Key(s) verschlüsselt (agent_settings.db)", n)
+    except agent_settings.SecretKeyError as e:
+        log.warning("LLM-API-Key-Migration übersprungen: %s", e)
+    
     gateway = Gateway(config)
     gateway._mcp_nets = []  # wird von MCPApp.__init__ befüllt
     gateway.load_tool_state()

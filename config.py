@@ -187,11 +187,21 @@ def load() -> GatewayConfig:
         upstreams = [str(u) for u in (np_data.get("upstreams") or [])]
         chat_pid = np_data.get("chat_profile_id")
         analysis_pid = np_data.get("analysis_profile_id")
+        # Optionale Felder (Altbestand ohne diese Felder -> Defaults)
+        tool_states_raw = np_data.get("tool_states") or {}
+        tool_states = {str(k): str(v) for k, v in tool_states_raw.items()}
+        icon = str(np_data.get("icon") or "").strip() or "i-star"
+        system_prompt = str(np_data.get("system_prompt") or "")
+        skill_server = str(np_data.get("skill_server") or "").strip()
         cfg.nav_profiles.append(NavProfile(
             name=name,
             upstreams=upstreams,
             chat_profile_id=int(chat_pid) if chat_pid is not None else None,
             analysis_profile_id=int(analysis_pid) if analysis_pid is not None else None,
+            tool_states=tool_states,
+            icon=icon,
+            system_prompt=system_prompt,
+            skill_server=skill_server,
         ))
     
     for up_data in data.get("upstreams", []):
@@ -212,6 +222,7 @@ def load() -> GatewayConfig:
             reconnect_base_delay=up_data.get("reconnect_base_delay", 2.0),
             reconnect_slow_delay=up_data.get("reconnect_slow_delay", 60.0),
             token=up_data.get("token"),
+            git_repo=up_data.get("git_repo", ""),
         )
         cfg.upstreams.append(up)
     
@@ -248,6 +259,10 @@ def save(cfg: GatewayConfig) -> None:
                 "upstreams": np.upstreams,
                 "chat_profile_id": np.chat_profile_id,
                 "analysis_profile_id": np.analysis_profile_id,
+                "tool_states": np.tool_states,
+                "icon": np.icon,
+                "system_prompt": np.system_prompt,
+                "skill_server": np.skill_server,
             }
             for np in cfg.nav_profiles
         ],
@@ -268,6 +283,8 @@ def save(cfg: GatewayConfig) -> None:
             "reconnect_base_delay": up.reconnect_base_delay,
             "reconnect_slow_delay": up.reconnect_slow_delay,
         }
+        if up.git_repo:
+            up_data["git_repo"] = up.git_repo
         if up.url:
             up_data["url"] = up.url
         if up.command:
