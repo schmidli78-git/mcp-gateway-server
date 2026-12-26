@@ -73,6 +73,7 @@ PUBLIC = {
     "/static/theme-init.js",
     "/static/login-init.js",
     "/static/setup-init.js",
+    "/static/RELEASE_NOTES.md",
     "/locales/de.json",
     "/locales/en.json",
     "/locales/fr.json",

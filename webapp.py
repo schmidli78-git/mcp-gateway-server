@@ -2675,7 +2675,8 @@ def build_web_app(gateway: Gateway) -> FastAPI:
         users = load_users()
         udata = users.get(user["username"], {})
         return {"username": user["username"],
-                "must_change_password": bool(udata.get("must_change_password", False))}
+                "must_change_password": bool(udata.get("must_change_password", False)),
+                "version": GATEWAY_VERSION}
 
 
 
@@ -3030,6 +3031,14 @@ def build_web_app(gateway: Gateway) -> FastAPI:
         if not setup_init_path.exists():
             raise HTTPException(404, "setup-init.js not found")
         return FileResponse(setup_init_path, media_type="application/javascript")
+
+    @app.get("/static/RELEASE_NOTES.md")
+    async def serve_release_notes():
+        """Serve Release Notes (Markdown) aus static/."""
+        notes_path = BASE_DIR / "static" / "RELEASE_NOTES.md"
+        if not notes_path.exists():
+            raise HTTPException(404, "RELEASE_NOTES.md not found")
+        return FileResponse(notes_path, media_type="text/markdown")
 
     @app.get("/locales/{lang}.json")
     async def serve_locale(lang: str):

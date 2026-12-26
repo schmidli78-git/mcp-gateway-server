@@ -6,7 +6,7 @@
 <title>MCP Gateway</title>
 <script src="/static/theme-init.js"></script>
 <script src="/static/echarts.min.js"></script>
-<link rel="stylesheet" href="/static/app.css?v=72">
+<link rel="stylesheet" href="/static/app.css?v=82">
 </head>
 <body>
 <a class="skip-link" href="#main-content" data-i18n="nav.skip_to_content">Zum Inhalt springen</a>
@@ -266,32 +266,44 @@
     </div>
 
     <div class="page active" id="page-home">
-      <div class="status-bar" id="status-bar" role="status" aria-live="polite">
-        <div class="stat"><span class="status-dot" id="stat-dot"></span><strong id="stat-servers">0</strong> Server</div>
-        <div class="stat"><strong id="stat-tools">0</strong> Tools</div>
-        <div class="stat" id="stat-connected"></div>
-        <div class="stat stat-time" id="stat-time"></div>
-      </div>
       <!-- Startseite: 2 transparente Boxen nebeneinander -->
       <div class="home-columns">
         <div class="home-col">
           <div class="card home-box">
             <div class="card-header">
-              <h2 data-i18n="home.first_steps">Erste Schritte</h2>
+              <h2 data-i18n="home.release_notes">Release Notes</h2>
+            </div>
+            <div class="card-body">
+              <div id="home-release-notes"></div>
+            </div>
+          </div>
+        </div>
+        <div class="home-col">
+          <div class="card home-box">
+            <div class="card-header">
+              <h2 data-i18n="home.server">Gateway Status</h2>
+            </div>
+            <div class="card-body">
+              <div id="home-server-list"></div>
+            </div>
+          </div>
+          <div class="card home-box">
+            <div class="card-header">
+              <h2 data-i18n="home.first_steps">Gateway einrichten</h2>
             </div>
             <div class="card-body">
               <table class="home-steps-table">
                 <tbody>
                   <tr data-step="server">
-                    <td><button class="home-step-link" data-goto="settings:system-tool-server" data-i18n="home.step_server">Tool-Server konfigurieren</button></td>
-                    <td class="home-step-status"></td>
-                  </tr>
-                  <tr data-step="skill">
-                    <td><button class="home-step-link" data-goto="settings:system-tool-server" data-i18n="home.step_skill">Skill Server konfigurieren</button></td>
+                    <td><span class="home-step-num">1</span><button class="home-step-link" data-goto="settings:system-tool-server" data-i18n="home.step_server">Tool-Server konfigurieren</button></td>
                     <td class="home-step-status"></td>
                   </tr>
                   <tr data-step="profile">
-                    <td><button class="home-step-link" data-goto="navprofile" data-i18n="home.step_profile">Profil anlegen</button></td>
+                    <td><span class="home-step-num">2</span><button class="home-step-link" data-goto="navprofile" data-i18n="home.step_profile">Profil anlegen</button></td>
+                    <td class="home-step-status"></td>
+                  </tr>
+                  <tr data-step="gateway-done" class="home-step-done-row">
+                    <td><span class="home-step-done-text" data-i18n="home.gateway_done">Gateway eingerichtet</span></td>
                     <td class="home-step-status"></td>
                   </tr>
                 </tbody>
@@ -300,39 +312,37 @@
           </div>
           <div class="card home-box" id="home-ai-box">
             <div class="card-header">
-              <h2 data-i18n="home.ai_assistant">AI Assistent</h2>
+              <h2 data-i18n="home.ai_assistant">Assistent einrichten</h2>
             </div>
             <div class="card-body">
               <table class="home-steps-table">
                 <tbody>
                   <tr data-step="llm">
-                    <td><button class="home-step-link" data-goto="settings:system-llm" data-i18n="home.ai_step_llm">LLM-Profil konfigurieren</button></td>
+                    <td><span class="home-step-num">1</span><button class="home-step-link" data-goto="settings:system-llm" data-i18n="home.ai_step_llm">LLM-Profil konfigurieren</button></td>
                     <td class="home-step-status"></td>
                   </tr>
                   <tr data-step="support">
-                    <td><button class="home-step-link" data-goto="settings:system-assistent" data-i18n="home.ai_step_support">Assistent aktivieren</button></td>
+                    <td><span class="home-step-num">2</span><button class="home-step-link" data-goto="settings:system-assistent" data-i18n="home.ai_step_support">Assistent aktivieren</button></td>
                     <td class="home-step-status"></td>
                   </tr>
                   <tr data-step="optimizer">
-                    <td><button class="home-step-link" data-goto="settings:system-assistent" data-i18n="home.ai_step_optimizer">Optimierer aktivieren</button></td>
+                    <td><span class="home-step-num">3</span><button class="home-step-link" data-goto="settings:system-assistent" data-i18n="home.ai_step_optimizer">Optimierer aktivieren</button></td>
                     <td class="home-step-status"></td>
                   </tr>
                   <tr data-step="sysprompt">
-                    <td><button class="home-step-link" data-goto="navprofile" data-i18n="home.ai_step_sysprompt">Systemprompt im Profil erfassen</button></td>
+                    <td><span class="home-step-num">4</span><button class="home-step-link" data-goto="navprofile" data-i18n="home.ai_step_sysprompt">Systemprompt im Profil erfassen</button></td>
+                    <td class="home-step-status"></td>
+                  </tr>
+                  <tr data-step="skill">
+                    <td><span class="home-step-num">5</span><button class="home-step-link" data-goto="settings:system-tool-server" data-i18n="home.step_skill">Skill Server konfigurieren</button></td>
+                    <td class="home-step-status"></td>
+                  </tr>
+                  <tr data-step="assistant-done" class="home-step-done-row">
+                    <td><span class="home-step-done-text" data-i18n="home.assistant_done">Assistent eingerichtet</span></td>
                     <td class="home-step-status"></td>
                   </tr>
                 </tbody>
               </table>
-            </div>
-          </div>
-        </div>
-        <div class="home-col">
-          <div class="card home-box">
-            <div class="card-header">
-              <h2 data-i18n="home.server">Server</h2>
-            </div>
-            <div class="card-body">
-              <div id="home-server-list"></div>
             </div>
           </div>
         </div>
@@ -1281,6 +1291,6 @@ Content-Type: application/json
 </div>
 
 <script src="/static/markdown.js?v=1"></script>
-<script src="/static/app.js?v=147"></script>
+<script src="/static/app.js?v=158"></script>
 </body>
 </html>
