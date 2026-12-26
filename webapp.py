@@ -91,6 +91,13 @@ def build_web_app(gateway: Gateway) -> FastAPI:
     needs_hash_migration = _g.needs_hash_migration
     load_json_tolerant = _g.load_json_tolerant
 
+    # First-Run-Setup: Zustand des Admin-Benutzers (must_change_password).
+    # Wird zur Laufzeit aufgelöst, damit Tests, die gateway.USERS_PATH
+    # patchen, weiterhin wirken.
+    def _admin_must_change_password() -> bool:
+        users = load_users()
+        return bool(users.get("admin", {}).get("must_change_password", False))
+
     # active sessions: token -> expiry timestamp (persisted across restarts)
     sessions: dict[str, dict] = {}
     # Rate limiting for login attempts: key -> (count, first_attempt_time)
@@ -262,8 +269,8 @@ def build_web_app(gateway: Gateway) -> FastAPI:
 
     @app.middleware("http")
     async def auth_middleware(request: Request, call_next):
-        # /login, /logout, /health and /static are public
-        if request.url.path in ("/login", "/logout", "/health") or request.url.path.startswith("/static/"):
+        # /login, /logout, /health, /static and /locales are public
+        if request.url.path in ("/login", "/logout", "/health") or request.url.path.startswith("/static/") or request.url.path.startswith("/locales/"):
             response = await call_next(request)
             # Prevent caching of login/logout pages
             response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
@@ -281,6 +288,9 @@ def build_web_app(gateway: Gateway) -> FastAPI:
         # must_change_password-Sperre (Punkt 2): solange das Flag gesetzt ist,
         # sind alle Endpunkte außer /api/me, PUT /api/users/{eigenes}/password,
         # /logout, /login, /health und statische Dateien mit 403 gesperrt.
+        # Die Sperre greift serverseitig — auch bei direkten HTTP-Aufrufen.
+        # WebSocket-Routen existieren nicht; /mcp nutzt eine eigene
+        # Bearer-Token-Authentifizierung (unverändertes Verhalten).
         if request.url.path.startswith("/api/"):
             user = get_user_from_session(request)
             if user:
@@ -297,6 +307,21 @@ def build_web_app(gateway: Gateway) -> FastAPI:
                     if not allowed:
                         return JSONResponse(status_code=403,
                                             content={"detail": "password change required"})
+        # First-Run-Setup: der Passwortwechsel-Endpunkt ist auch ohne
+        # Session erreichbar, solange must_change_password=true — der
+        # Benutzer muss das Einmalpasswort niemals verwenden. Der Zugang
+        # ist auf den eigenen Passwortwechsel-Endpunkt beschränkt und
+        # bleibt durch die Origin-Prüfung (CSRF) abgesichert.
+        if (request.method == "PUT"
+                and request.url.path == "/api/users/admin/password"
+                and _admin_must_change_password()):
+            if not origin_ok(request):
+                return JSONResponse(
+                    status_code=403,
+                    content={"detail": "cross-origin request blocked"}
+                )
+            return await call_next(request)
+
         if not check_auth(request):
             # Für API-Pfade: 401 JSON zurückgeben (nicht Redirect)
             if request.url.path.startswith("/api/"):
@@ -341,13 +366,21 @@ def build_web_app(gateway: Gateway) -> FastAPI:
 
     @app.get("/login")
     async def login_page(request: Request):
-        error = request.query_params.get("error", "")
-        # Nur feste Codes zulassen; alles andere wird verworfen
-        if error in _LOGIN_ERROR_CODES:
-            error_html = f'<div class="error" data-error-code="{error}"></div>'
+        # First-Run-Setup: solange must_change_password=true gilt, wird die
+        # alternative Setup-Maske statt der normalen Login-Maske ausgeliefert.
+        # Der Zustand kommt immer vom Backend (users.json) — kein lokaler
+        # Frontend-Wert. Der Wechsel wirkt unmittelbar im laufenden Betrieb
+        # (kein Serverneustart).
+        if _admin_must_change_password():
+            resp = HTMLResponse(SETUP_HTML)
         else:
-            error_html = ""
-        resp = HTMLResponse(LOGIN_HTML.replace("__ERROR_PLACEHOLDER__", error_html))
+            error = request.query_params.get("error", "")
+            # Nur feste Codes zulassen; alles andere wird verworfen
+            if error in _LOGIN_ERROR_CODES:
+                error_html = f'<div class="error" data-error-code="{error}"></div>'
+            else:
+                error_html = ""
+            resp = HTMLResponse(LOGIN_HTML.replace("__ERROR_PLACEHOLDER__", error_html))
         resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
         resp.headers["Pragma"] = "no-cache"
         resp.headers["Expires"] = "0"
@@ -2630,11 +2663,19 @@ def build_web_app(gateway: Gateway) -> FastAPI:
 
     @app.get("/api/me")
     async def get_me(request: Request):
-        """Aktuellen Benutzer zurückgeben"""
+        """Aktuellen Benutzer zurückgeben.
+
+        must_change_password: Flag des First-Run-Setups (erzwungene
+        Passwortänderung). Das Flag ist Teil der Ausnahmeliste der
+        Zugriffssperre und bleibt während des Setups abrufbar.
+        """
         user = get_user_from_session(request)
         if not user:
             raise HTTPException(status_code=401, detail="Nicht authentifiziert")
-        return {"username": user["username"]}
+        users = load_users()
+        udata = users.get(user["username"], {})
+        return {"username": user["username"],
+                "must_change_password": bool(udata.get("must_change_password", False))}
 
 
 
@@ -2649,10 +2690,17 @@ def build_web_app(gateway: Gateway) -> FastAPI:
         
         PBKDF2 läuft über asyncio.to_thread (blockiert den Event-Loop nicht).
         must_change_password wird nach erfolgreichem Wechsel cleared.
+
+        Die Passwortbestätigung (confirm_password) wird serverseitig geprüft,
+        damit die Änderung auch bei direkten API-Aufrufen abgesichert ist.
         """
         user = get_user_from_session(request)
         if not user:
-            raise HTTPException(status_code=401, detail="Nicht authentifiziert")
+            # First-Run-Setup: ohne Session nur erlaubt, solange
+            # must_change_password=true (kein Einmalpasswort nötig).
+            # Ausserhalb des Setups bleibt der Endpunkt authentifiziert.
+            if not _admin_must_change_password():
+                raise HTTPException(status_code=401, detail="Nicht authentifiziert")
         
         # Nur das admin-Konto kann sein Passwort ändern
         if name != "admin":
@@ -2660,21 +2708,50 @@ def build_web_app(gateway: Gateway) -> FastAPI:
         
         data = await request.json()
         new_password = data.get("new_password")
+        confirm_password = data.get("confirm_password")
         if not new_password:
             raise HTTPException(status_code=400, detail="new_password erforderlich")
         
-        # Passwort-Mindestlänge
+        # Passwort-Anforderungen (serverseitig, identisch zur Setup-Maske):
+        # - mindestens 8 Zeichen
+        # - Gross- und Kleinschreibung
+        # - mindestens eine Zahl
+        # - mindestens ein Sonderzeichen
         if len(new_password) < 8:
             raise HTTPException(status_code=400, detail="password must be at least 8 characters")
+        if not (re.search(r"[a-z]", new_password) and re.search(r"[A-Z]", new_password)):
+            raise HTTPException(status_code=400,
+                                detail="Passwort muss Gross- und Kleinschreibung enthalten")
+        if not re.search(r"\d", new_password):
+            raise HTTPException(status_code=400,
+                                detail="Passwort muss mindestens eine Zahl enthalten")
+        if not re.search(r"[^A-Za-z0-9]", new_password):
+            raise HTTPException(status_code=400,
+                                detail="Passwort muss mindestens ein Sonderzeichen enthalten")
+        
+        # Passwortbestätigung: wenn mitgeschickt, muss sie übereinstimmen.
+        # Fehlt der Wert, wird er als Abweichung gewertet (die Setup-Maske
+        # sendet ihn immer).
+        if confirm_password != new_password:
+            raise HTTPException(status_code=400, detail="Passwörter stimmen nicht überein")
         
         users = load_users()
         if "admin" not in users:
             raise HTTPException(status_code=404, detail="Benutzer nicht gefunden")
         
         users["admin"]["password_hash"] = await asyncio.to_thread(hash_password, new_password)
-        # Passwortwechsel erzwungen? Flag cleared
+        # Passwortwechsel erzwungen? Flag cleared. Das Flag wird erst dann
+        # dauerhaft false, wenn save_users erfolgreich ist — bei einem
+        # Speicherfehler bleibt must_change_password=true gesetzt und der
+        # Setup-Modus läuft weiter.
         users["admin"].pop("must_change_password", None)
-        save_users(users)
+        try:
+            save_users(users)
+        except Exception as e:
+            # Speicherfehler: kein Passwort im Log (nur Typname), Session
+            # bleibt gültig, Setup-Modus wird NICHT versehentlich beendet.
+            log.error("password change failed to save (%s)", type(e).__name__)
+            raise HTTPException(status_code=500, detail="Passwortänderung fehlgeschlagen")
         
         # Alle Sessions des Benutzers ungültig machen
         tokens_to_remove = [token for token, session_data in sessions.items() 
@@ -2686,7 +2763,20 @@ def build_web_app(gateway: Gateway) -> FastAPI:
         save_sessions()
         log.info("invalidated %d sessions for user admin after password change", len(tokens_to_remove))
         
-        return {"success": True}
+        # Auto-Login: nach dem Passwortwechsel wird der Benutzer immer
+        # direkt mit dem neuen Passwort angemeldet — auch wenn bereits
+        # eine Session existierte (z.B. erneuter Absenden der Setup-Maske
+        # nach einem Reload). Sonst würde die alte Session invalidiert
+        # und der Browser landete auf der Login-Maske.
+        token = secrets.token_urlsafe(32)
+        expiry = time.time() + 12 * 3600
+        sessions[token] = {"expiry": expiry, "username": "admin"}
+        _SESSION_USER[token] = "admin"
+        save_sessions()
+        secure = request.url.scheme == 'https'
+        return JSONResponse({"success": True, "auto_login": True},
+                            status_code=200,
+                            headers={"Set-Cookie": f"gw_session={token}; Path=/; HttpOnly; SameSite=Strict" + ("; Secure" if secure else "") + f"; Max-Age={12*3600}"})
 
 
     # Metrics-Cache: 15-30s Cache statt 90-MB-Log-Scan bei jedem Request
@@ -2933,6 +3023,14 @@ def build_web_app(gateway: Gateway) -> FastAPI:
             raise HTTPException(404, "login-init.js not found")
         return FileResponse(login_init_path, media_type="application/javascript")
 
+    @app.get("/static/setup-init.js")
+    async def serve_setup_init_js():
+        """Serve First-Run-Setup-Maske (Erststart-Setup) aus static/."""
+        setup_init_path = BASE_DIR / "static" / "setup-init.js"
+        if not setup_init_path.exists():
+            raise HTTPException(404, "setup-init.js not found")
+        return FileResponse(setup_init_path, media_type="application/javascript")
+
     @app.get("/locales/{lang}.json")
     async def serve_locale(lang: str):
         """Serve locale JSON files from templates/locales directory."""
@@ -3010,4 +3108,5 @@ def load_template(name: str) -> str:
 
 
 LOGIN_HTML = load_template("login.html")
+SETUP_HTML = load_template("setup.html")
 WEB_UI = load_template("web_ui.html")

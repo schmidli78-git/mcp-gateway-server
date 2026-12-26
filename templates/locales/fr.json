@@ -401,6 +401,38 @@
     "general": "General",
     "toc": "Contents"
   },
+  "login": {
+    "username": "Utilisateur :",
+    "password": "Mot de passe :",
+    "language": "Langue :",
+    "submit": "Se connecter",
+    "err_invalid": "Identifiants invalides",
+    "err_missing": "Utilisateur et mot de passe requis",
+    "err_rate": "Trop de tentatives de connexion"
+  },
+  "setup": {
+    "title": "Modifier le mot de passe administrateur",
+    "intro": "Le mot de passe initial de l'utilisateur \"admin\" doit être modifié avant que vous puissiez accéder à la passerelle.",
+    "language": "Langue :",
+    "new_password": "Nouveau mot de passe :",
+    "repeat_password": "Confirmer le mot de passe :",
+    "criteria_length": "Au moins 8 caractères",
+    "criteria_case": "Majuscules et minuscules",
+    "criteria_digit": "Au moins 1 chiffre",
+    "criteria_special": "Caractères spéciaux",
+    "criteria_ok": "satisfait",
+    "criteria_missing": "non satisfait",
+    "match_ok": "Mot de passe identique",
+    "match_missing": "Les mots de passe ne correspondent pas",
+    "submit": "Modifier le mot de passe",
+    "err_empty": "Veuillez saisir un mot de passe.",
+    "err_short": "Le mot de passe doit comporter au moins 8 caractères.",
+    "err_case": "Le mot de passe doit contenir des majuscules et des minuscules.",
+    "err_digit": "Le mot de passe doit contenir au moins un chiffre.",
+    "err_special": "Le mot de passe doit contenir au moins un caractère spécial.",
+    "err_mismatch": "Les mots de passe ne correspondent pas.",
+    "err_change": "Échec de la modification du mot de passe :"
+  },
   "nav_profile": {
     "overview": "Aperçu",
     "servers": "Serveur",

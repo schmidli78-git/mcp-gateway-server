@@ -401,6 +401,38 @@
     "general": "General",
     "toc": "Contents"
   },
+  "login": {
+    "username": "Utente:",
+    "password": "Password:",
+    "language": "Lingua:",
+    "submit": "Accedi",
+    "err_invalid": "Credenziali non valide",
+    "err_missing": "Utente e password richiesti",
+    "err_rate": "Troppi tentativi di accesso"
+  },
+  "setup": {
+    "title": "Cambiare la password dell'amministratore",
+    "intro": "La password iniziale dell'utente \"admin\" deve essere cambiata prima di poter accedere al gateway.",
+    "language": "Lingua:",
+    "new_password": "Nuova password:",
+    "repeat_password": "Confermare la password:",
+    "criteria_length": "Almeno 8 caratteri",
+    "criteria_case": "Maiuscole e minuscole",
+    "criteria_digit": "Almeno 1 numero",
+    "criteria_special": "Caratteri speciali",
+    "criteria_ok": "soddisfatto",
+    "criteria_missing": "non soddisfatto",
+    "match_ok": "Password identica",
+    "match_missing": "Le password non corrispondono",
+    "submit": "Cambiare la password",
+    "err_empty": "Inserire una password.",
+    "err_short": "La password deve avere almeno 8 caratteri.",
+    "err_case": "La password deve contenere maiuscole e minuscole.",
+    "err_digit": "La password deve contenere almeno un numero.",
+    "err_special": "La password deve contenere almeno un carattere speciale.",
+    "err_mismatch": "Le password non corrispondono.",
+    "err_change": "Cambio della password non riuscito:"
+  },
   "nav_profile": {
     "overview": "Panoramica",
     "servers": "Server",

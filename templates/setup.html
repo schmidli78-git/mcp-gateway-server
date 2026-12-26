@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MCP Gateway – Erststart-Setup</title>
+<script src="/static/theme-init.js"></script>
+<link rel="stylesheet" href="/static/app.css?v=77">
+</head>
+<body class="login-body">
+<div class="login-box setup-box">
+  <div class="setup-header">
+    <h2>MCP Gateway</h2>
+  </div>
+  <form id="setup-form" autocomplete="off">
+    <div class="setup-lang-row">
+      <label class="setup-lang-label" for="setup-lang" id="setup-lang-label"></label>
+      <select id="setup-lang">
+        <option value="de">Deutsch</option>
+        <option value="en">English</option>
+        <option value="fr">Français</option>
+        <option value="it">Italiano</option>
+      </select>
+    </div>
+    <p class="setup-intro" id="setup-intro"></p>
+    <label for="setup-password" id="setup-label-new"></label>
+    <input id="setup-password" type="password" autocomplete="new-password" required>
+    <ul class="setup-criteria" id="setup-criteria"></ul>
+    <label for="setup-password-repeat" id="setup-label-repeat"></label>
+    <input id="setup-password-repeat" type="password" autocomplete="new-password" required>
+    <p class="setup-match" id="setup-match" style="display:none"></p>
+    <p class="setup-error" id="setup-error" role="alert" style="display:none"></p>
+    <button type="submit" class="btn btn-primary" id="setup-submit"></button>
+  </form>
+</div>
+<script src="/static/setup-init.js?v=5"></script>
+</body>
+</html>

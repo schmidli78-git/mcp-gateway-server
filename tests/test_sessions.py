@@ -87,7 +87,8 @@ def test_max_10_sessions_per_user(tmp_path):
 
 
 def test_password_change_invalidates_all_sessions(tmp_path):
-    """Beim Passwortwechsel werden alle Sessions des Benutzers ungültig."""
+    """Beim Passwortwechsel werden alle alten Sessions des Benutzers
+    ungültig; stattdessen wird eine neue Auto-Login-Session erstellt."""
     users_file = tmp_path / "users.json"
     sessions_file = tmp_path / "sessions.json"
     
@@ -103,14 +104,20 @@ def test_password_change_invalidates_all_sessions(tmp_path):
         
         # Prüfe, dass eine Session existiert
         sessions_data = json.loads(sessions_file.read_text())
-        assert len([token for token, data in sessions_data.items() if data.get("username") == "admin"]) == 1
+        old_tokens = [token for token, data in sessions_data.items() if data.get("username") == "admin"]
+        assert len(old_tokens) == 1
         
-        # Passwort ändern
+        # Passwort ändern (Bestätigung serverseitig geprüft)
         resp = client.put("/api/users/admin/password", json={
-            "new_password": "new-admin-pass"
+            "new_password": "New-admin-pass1!",
+            "confirm_password": "New-admin-pass1!"
         }, headers={"Origin": "http://testserver"})
         assert resp.status_code == 200
+        # Auto-Login: neue Session
+        assert resp.json().get("auto_login") is True
         
-        # Prüfe, dass alle Sessions für admin ungültig sind
+        # Alte Sessions sind ungültig; nur die neue Auto-Login-Session existiert
         sessions_data = json.loads(sessions_file.read_text())
-        assert len([token for token, data in sessions_data.items() if data.get("username") == "admin"]) == 0
+        admin_tokens = [token for token, data in sessions_data.items() if data.get("username") == "admin"]
+        assert len(admin_tokens) == 1
+        assert admin_tokens[0] not in old_tokens

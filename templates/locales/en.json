@@ -401,6 +401,38 @@
     "err_poll": "Error querying the analysis",
     "close": "Close"
   },
+  "login": {
+    "username": "Username:",
+    "password": "Password:",
+    "language": "Language:",
+    "submit": "Sign in",
+    "err_invalid": "Invalid credentials",
+    "err_missing": "Username and password required",
+    "err_rate": "Too many login attempts"
+  },
+  "setup": {
+    "title": "Change administrator password",
+    "intro": "The initial password of the user \"admin\" must be changed before you can access the gateway.",
+    "language": "Language:",
+    "new_password": "New password:",
+    "repeat_password": "Confirm password:",
+    "criteria_length": "At least 8 characters",
+    "criteria_case": "Upper and lower case letters",
+    "criteria_digit": "At least 1 number",
+    "criteria_special": "Special characters",
+    "criteria_ok": "met",
+    "criteria_missing": "not met",
+    "match_ok": "Identical password",
+    "match_missing": "Passwords do not match",
+    "submit": "Change password",
+    "err_empty": "Please enter a password.",
+    "err_short": "The password must be at least 8 characters.",
+    "err_case": "The password must contain upper and lower case letters.",
+    "err_digit": "The password must contain at least one number.",
+    "err_special": "The password must contain at least one special character.",
+    "err_mismatch": "The passwords do not match.",
+    "err_change": "Password change failed:"
+  },
   "nav_profile": {
     "overview": "Overview",
     "servers": "Server",

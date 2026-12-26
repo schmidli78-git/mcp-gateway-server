@@ -5,20 +5,31 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MCP Gateway – Login</title>
 <script src="/static/theme-init.js"></script>
-<link rel="stylesheet" href="/static/app.css">
+<link rel="stylesheet" href="/static/app.css?v=78">
 </head>
 <body class="login-body">
-<div class="login-box">
-  <h2>MCP Gateway</h2>
+<div class="login-box login-page-box">
+  <div class="login-header">
+    <h2>MCP Gateway</h2>
+  </div>
   __ERROR_PLACEHOLDER__
-  <form method="post" action="/login">
-    <label>Benutzer:</label>
-    <input name="username" required autofocus autocomplete="username">
-    <label>Passwort:</label>
-    <input name="password" type="password" required autocomplete="current-password">
-    <button type="submit" class="btn btn-primary">Anmelden</button>
+  <form method="post" action="/login" id="login-form">
+    <div class="login-lang-row">
+      <label class="login-lang-label" for="login-lang" id="login-lang-label">Sprache:</label>
+      <select id="login-lang">
+        <option value="de">Deutsch</option>
+        <option value="en">English</option>
+        <option value="fr">Français</option>
+        <option value="it">Italiano</option>
+      </select>
+    </div>
+    <label for="login-username" id="login-label-username">Benutzer:</label>
+    <input id="login-username" name="username" required autofocus autocomplete="username">
+    <label for="login-password" id="login-label-password">Passwort:</label>
+    <input id="login-password" name="password" type="password" required autocomplete="current-password">
+    <button type="submit" class="btn btn-primary" id="login-submit">Anmelden</button>
   </form>
 </div>
-<script src="/static/login-init.js"></script>
+<script src="/static/login-init.js?v=2"></script>
 </body>
 </html>

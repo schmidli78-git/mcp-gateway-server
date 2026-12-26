@@ -219,6 +219,9 @@ function renderNavProfiles() {
   const container = document.getElementById('nav-profiles-container');
   if (!container) return;
   container.innerHTML = '';
+  // Profile werden erst angezeigt, wenn mindestens ein Tool-Server
+  // konfiguriert ist (Vorbedingung für Profile).
+  if (!(_allUpstreams || []).length) return;
   const profiles = [..._navProfiles].sort((a, b) => a.name.localeCompare(b.name));
   const expanded = _expandedNavProfile !== null;
   // Ebene 1: "Profile"-Gruppentitel (klappbar, wie der Server-Baum)
@@ -3225,12 +3228,21 @@ async function saveLogin() {
     notifyError('Passwort muss mindestens 8 Zeichen haben');
     return;
   }
+  if (!(/[a-z]/.test(pw) && /[A-Z]/.test(pw))) {
+    notifyError('Passwort muss Gross- und Kleinschreibung enthalten');
+    return;
+  }
+  if (!/[^A-Za-z0-9]/.test(pw)) {
+    notifyError('Passwort muss mindestens ein Sonderzeichen enthalten');
+    return;
+  }
 
   try {
     // Passwort über /api/users/admin/password ändern
+    // (Bestätigung serverseitig geprüft — mitsenden)
     await api(`/api/users/admin/password`, {
       method: 'PUT',
-      body: JSON.stringify({ new_password: pw })
+      body: JSON.stringify({ new_password: pw, confirm_password: pwRepeat })
     });
 
     pwEl.value = '';

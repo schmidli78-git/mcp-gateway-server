@@ -2984,6 +2984,32 @@ code {
   width: min(320px, 90vw);
 }
 .login-box h2 { margin-top: 0; font-size: 1.2rem; text-align: center; }
+/* Login-Maske: dunkelblaue Header-Box + Sprachauswahl (wie Setup-Maske) */
+.login-page-box { padding: 0; overflow: hidden; width: min(380px, 90vw); }
+.login-header {
+  background: #0d2b4e;
+  color: #ffffff;
+  padding: 1rem 2rem;
+  display: flex;
+  align-items: center;
+}
+.login-header h2 { margin: 0; font-size: 1.2rem; text-align: left; color: #ffffff; }
+.login-page-box form { padding: 1.25rem 2rem 2rem; }
+.login-lang-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.9rem;
+}
+.login-lang-row select {
+  background: var(--field);
+  color: var(--text);
+  border: none;
+  border-radius: 6px;
+  padding: 0.35rem 0.5rem;
+  font-size: 0.85rem;
+}
+.login-lang-label { font-size: 0.8rem; color: var(--muted); margin: 0; }
 .login-box label { display: block; font-size: 0.85rem; color: var(--muted); margin: 0.5rem 0 0.2rem; }
 .login-box input {
   width: 100%;
@@ -3002,6 +3028,97 @@ code {
   text-align: center;
   margin-bottom: 0.5rem;
 }
+
+/* --------------------------------------------------------------------------
+   First-Run-Setup-Maske (erzwungene Admin-Passwortänderung)
+   Ersetzt die normale Login-Maske vollständig (eigene Seite, kein Overlay).
+   Orientiert sich an .login-box — dieselben Variablen, kein neues Design.
+   -------------------------------------------------------------------------- */
+.setup-box { width: min(380px, 90vw); padding: 0; overflow: hidden; }
+/* Blaue Header-Box: Titel */
+.setup-header {
+  background: var(--primary);
+  color: var(--primary-contrast);
+  padding: 1rem 2rem;
+  display: flex;
+  align-items: center;
+}
+.setup-header h2 { margin: 0; font-size: 1.2rem; text-align: left; color: var(--primary-contrast); }
+.setup-lang-label { font-size: 0.8rem; color: var(--muted); margin: 0; }
+/* Sprachauswahl: eigene Zeile im Formular (nicht im Header) */
+.setup-lang-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.9rem;
+}
+.setup-lang-row select {
+  background: var(--field);
+  color: var(--text);
+  border: none;
+  border-radius: 6px;
+  padding: 0.35rem 0.5rem;
+  font-size: 0.85rem;
+}
+/* Form-Body unterhalb des Headers */
+.setup-box form { padding: 1.25rem 2rem 2rem; }
+.setup-intro {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  margin: 0 0 1.2rem;
+  color: var(--muted);
+  text-align: left;
+  overflow-wrap: break-word;
+}
+.setup-box label {
+  display: block;
+  margin: 0.5rem 0 0.2rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.setup-box input {
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border: none;
+  border-radius: 6px;
+  margin-bottom: 0.8rem;
+  background: var(--field);
+  color: var(--text);
+  font-size: 16px;
+}
+
+/* Kriterien-Liste: aktueller Zustand der Passwort-Anforderungen */
+.setup-criteria {
+  list-style: none;
+  margin: 0.6rem 0;
+  padding: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.setup-criterion {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.15rem 0;
+}
+.setup-criterion-icon { width: 1em; text-align: center; }
+.setup-criterion.ok .setup-criterion-icon { color: var(--success, #2e7d32); }
+.setup-criterion.ok .setup-criterion-status { color: var(--success, #2e7d32); }
+.setup-criterion.missing .setup-criterion-icon { color: var(--danger); }
+.setup-criterion.missing .setup-criterion-status { color: var(--danger); }
+.setup-criterion-status { margin-left: auto; font-size: 0.75rem; }
+/* Passwort-Bestätigung: gleicher Stil wie .setup-criterion (Icon + Text + Status) */
+.setup-match {
+  margin: 0.15rem 0 0.6rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.setup-error {
+  color: var(--danger);
+  font-size: 0.85rem;
+  margin: 0 0 0.6rem;
+}
+.setup-box .btn-primary { width: 100%; justify-content: center; margin-top: 0.4rem; }
 
 /* ------------------------------------------------------------------ */
 /* Chat-Markdown (static/markdown.js) — nur .chat-bubble.md          */

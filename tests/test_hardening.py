@@ -54,13 +54,14 @@ def test_must_change_password_locks_endpoints(tmp_path):
         # Ausnahmeliste: /api/me erlaubt
         assert client.get("/api/me").status_code == 200
         # Ausnahmeliste: eigenes Passwort ändern erlaubt
+        # (Bestätigung serverseitig geprüft)
         resp = client.put("/api/users/admin/password",
-                          json={"new_password": "newpass123"},
+                          json={"new_password": "Newpass123!", "confirm_password": "Newpass123!"},
                           headers={"Origin": "http://testserver"})
         assert resp.status_code == 200
 
         # Session ist nach Passwort-Änderung invalidiert -> neu einloggen
-        client.post("/login", data={"username": "admin", "password": "newpass123"},
+        client.post("/login", data={"username": "admin", "password": "Newpass123!"},
                    headers={"Origin": "http://testserver"})
         
         # Nach dem Wechsel: Flag ist weg, Endpunkte wieder freigeschaltet
@@ -94,7 +95,7 @@ def test_must_change_password_blocks_other_endpoints(tmp_path):
 
         # Anderer Benutzer darf nicht fremde Passwörter ändern
         resp = client.put("/api/users/admin/password",
-                          json={"new_password": "x" * 8},
+                          json={"new_password": "xX1!" * 2, "confirm_password": "xX1!" * 2},
                           headers={"Origin": "http://testserver"})
         # Admin selbst -> erlaubt (Ausnahmeliste)
         assert resp.status_code == 200
