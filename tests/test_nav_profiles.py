@@ -19,8 +19,16 @@ from config import UpstreamConfig
 
 @pytest.fixture
 def client():
-    """TestClient mit Admin-Login (CSRF: Origin-Header nötig)."""
+    """TestClient mit Admin-Login (CSRF: Origin-Header nötig).
+
+    Das Default-Profil (Schritt 7) wird explizit angelegt — die Fixture
+    erzeugt GatewayConfig() direkt (ohne config.load(), das das
+    Default-Profil beim ersten Start anlegt).
+    """
+    from config import MCPProfile
     cfg = GatewayConfig()
+    cfg.mcp_profiles = [MCPProfile(name="Default", is_default=True,
+                                   token="default-token-12345678901234567890")]
     gw = Gateway(cfg)
     app = build_web_app(gw)
     with TestClient(app) as c:
@@ -56,36 +64,40 @@ def _add_llm_profile(client, name="llama", enabled=True):
 # Nav-Profil CRUD
 # ---------------------------------------------------------------------------
 
-def test_nav_profile_crud(client):
-    # Leer
-    resp = client.get("/api/nav-profiles")
+def test_mcp_profile_crud(client):
+    # Default-Profil (Schritt 7) ist vorhanden
+    resp = client.get("/api/mcp-profiles")
     assert resp.status_code == 200
-    assert resp.json()["profiles"] == []
+    profiles = resp.json()["profiles"]
+    assert len(profiles) == 1
+    assert profiles[0]["name"] == "Default"
+    assert profiles[0]["is_default"]
 
     # Anlegen (ohne Upstreams -> 422, Vorbedingung)
-    resp = client.post("/api/nav-profiles", json={
+    resp = client.post("/api/mcp-profiles", json={
         "name": "familie", "upstreams": [],
     }, headers={"Origin": "http://testserver"})
     assert resp.status_code == 422
 
     # Upstream anlegen, dann Profil anlegen
     _add_upstream(client, "test-up")
-    resp = client.post("/api/nav-profiles", json={
+    resp = client.post("/api/mcp-profiles", json={
         "name": "familie", "upstreams": ["test-up"],
     }, headers={"Origin": "http://testserver"})
     assert resp.status_code == 200, resp.text
 
-    # Liste
-    resp = client.get("/api/nav-profiles")
+    # Liste (Default-Profil + familie)
+    resp = client.get("/api/mcp-profiles")
     profiles = resp.json()["profiles"]
-    assert len(profiles) == 1
-    assert profiles[0]["name"] == "familie"
-    assert profiles[0]["upstreams"] == ["test-up"]
-    assert profiles[0]["chat_profile_id"] is None
-    assert profiles[0]["analysis_profile_id"] is None
+    assert len(profiles) == 2
+    familie = next(p for p in profiles if p["name"] == "familie")
+    # Phase 2: Interner Skill-Server ist immer in der Allowlist
+    assert familie["upstreams"] == ["test-up", "internal-skills"]
+    assert familie["chat_profile_id"] is None
+    assert familie["analysis_profile_id"] is None
 
     # Ändern
-    resp = client.put("/api/nav-profiles/familie", json={
+    resp = client.put("/api/mcp-profiles/familie", json={
         "upstreams": ["test-up"],
         "chat_profile_id": None,
         "analysis_profile_id": None,
@@ -93,62 +105,66 @@ def test_nav_profile_crud(client):
     assert resp.status_code == 200
 
     # Löschen
-    resp = client.delete("/api/nav-profiles/familie",
+    resp = client.delete("/api/mcp-profiles/familie",
                          headers={"Origin": "http://testserver"})
     assert resp.status_code == 200
-    assert client.get("/api/nav-profiles").json()["profiles"] == []
+    # Default-Profil bleibt
+    profiles = client.get("/api/mcp-profiles").json()["profiles"]
+    assert len(profiles) == 1
+    assert profiles[0]["name"] == "Default"
 
 
-def test_nav_profile_create_422_without_upstreams(client):
+def test_mcp_profile_create_422_without_upstreams(client):
     # Ohne konfigurierte Upstreams: 422 (Vorbedingung)
-    resp = client.post("/api/nav-profiles", json={
+    resp = client.post("/api/mcp-profiles", json={
         "name": "x", "upstreams": [],
     }, headers={"Origin": "http://testserver"})
     assert resp.status_code == 422
 
 
-def test_nav_profile_unknown_upstream_422(client):
+def test_mcp_profile_unknown_upstream_422(client):
     _add_upstream(client, "test-up")
-    resp = client.post("/api/nav-profiles", json={
+    resp = client.post("/api/mcp-profiles", json={
         "name": "x", "upstreams": ["nicht-vorhanden"],
     }, headers={"Origin": "http://testserver"})
     assert resp.status_code == 422
 
 
-def test_nav_profile_duplicate_name(client):
+def test_mcp_profile_duplicate_name(client):
     _add_upstream(client, "test-up")
-    client.post("/api/nav-profiles", json={
+    client.post("/api/mcp-profiles", json={
         "name": "dup", "upstreams": ["test-up"],
     }, headers={"Origin": "http://testserver"})
-    resp = client.post("/api/nav-profiles", json={
+    resp = client.post("/api/mcp-profiles", json={
         "name": "dup", "upstreams": ["test-up"],
     }, headers={"Origin": "http://testserver"})
     assert resp.status_code == 409
 
 
-def test_nav_profile_llm_validation(client):
+def test_mcp_profile_llm_validation(client):
     _add_upstream(client, "test-up")
     pid = _add_llm_profile(client, "llama")
     disabled_pid = _add_llm_profile(client, "alt", enabled=False)
 
     # Gültige Zuordnung
-    resp = client.post("/api/nav-profiles", json={
+    resp = client.post("/api/mcp-profiles", json={
         "name": "llm-profil", "upstreams": ["test-up"],
         "chat_profile_id": pid, "analysis_profile_id": pid,
     }, headers={"Origin": "http://testserver"})
     assert resp.status_code == 200, resp.text
-    profiles = client.get("/api/nav-profiles").json()["profiles"]
-    assert profiles[0]["chat_profile_id"] == pid
-    assert profiles[0]["analysis_profile_id"] == pid
+    profiles = client.get("/api/mcp-profiles").json()["profiles"]
+    llm_prof = next(p for p in profiles if p["name"] == "llm-profil")
+    assert llm_prof["chat_profile_id"] == pid
+    assert llm_prof["analysis_profile_id"] == pid
 
     # Nicht existierendes LLM-Profil -> 422
-    resp = client.put("/api/nav-profiles/llm-profil", json={
+    resp = client.put("/api/mcp-profiles/llm-profil", json={
         "upstreams": ["test-up"], "chat_profile_id": 9999,
     }, headers={"Origin": "http://testserver"})
     assert resp.status_code == 422
 
     # Deaktiviertes LLM-Profil -> 422
-    resp = client.put("/api/nav-profiles/llm-profil", json={
+    resp = client.put("/api/mcp-profiles/llm-profil", json={
         "upstreams": ["test-up"], "analysis_profile_id": disabled_pid,
     }, headers={"Origin": "http://testserver"})
     assert resp.status_code == 422
@@ -193,42 +209,42 @@ def test_stats_boxes_present():
     assert 'data-i18n="settings_page.box_stats"' in html
 
 
-def test_nav_profile_placeholders_present():
+def test_mcp_profile_placeholders_present():
     from pathlib import Path
     html = (Path(__file__).parent.parent / "templates" / "web_ui.html").read_text(encoding="utf-8")
-    assert 'id="nav-profiles-container"' in html
-    assert 'id="nav-profile-pages"' in html
+    assert 'id="mcp-profiles-container"' in html
+    assert 'id="mcp-profile-pages"' in html
     # Stats-Einträge entfernt (Statistik ist jetzt ein Subtab pro Profil)
     assert 'id="nav-stats-container"' not in html
     assert 'id="nav-stats-pages"' not in html
 
 
-def test_app_js_has_nav_profile_functions():
+def test_app_js_has_mcp_profile_functions():
     """Nach der C2-Modularisierung: Funktionen in Modulen unter static/js/."""
     from pathlib import Path
     base = Path(__file__).parent.parent
-    # Nav-Profile-Funktionen liegen in nav-profile-core.js / nav-profile-crud.js
-    nav_core = (base / "static" / "js" / "nav-profile-core.js").read_text(encoding="utf-8")
-    nav_crud = (base / "static" / "js" / "nav-profile-crud.js").read_text(encoding="utf-8")
+    # MCP-Profile-Funktionen liegen in mcp-profile-core.js / mcp-profile-crud.js
+    nav_core = (base / "static" / "js" / "mcp-profile-core.js").read_text(encoding="utf-8")
+    nav_crud = (base / "static" / "js" / "mcp-profile-crud.js").read_text(encoding="utf-8")
     agent_llm = (base / "static" / "js" / "agent-llm.js").read_text(encoding="utf-8")
     all_js = nav_core + nav_crud + agent_llm
-    for fn in ["renderNavProfiles", "renderNavProfilePages",
-               "loadNavProfiles", "showNavProfileModal",
-               "deleteNavProfile", "renderSystemAssistentForm",
-               "activateNavProfileSubpage"]:
+    for fn in ["renderMcpProfiles", "renderMcpProfilePages",
+               "loadMcpProfiles", "showMcpProfileModal",
+               "deleteMcpProfile", "renderSystemAssistentForm",
+               "activateMcpProfileSubpage"]:
         assert f"function {fn}" in all_js, f"Module fehlt Funktion {fn}"
     # Alte, entfernte Referenzen dürfen nicht mehr vorkommen
     assert "activateAgentSubpage(" not in all_js
     assert "agent-settings-form-support" not in all_js
     assert "agent-settings-form-logs" not in all_js
-    # nav_profile wird an Chat/Analyse gesendet
-    assert "nav_profile" in all_js
+    # mcp_profile wird an Chat/Analyse gesendet
+    assert "mcp_profile" in all_js
 
 # ---------------------------------------------------------------------------
 # Nav-Profil Persistenz: alle Felder überleben Neustart (config.save/load)
 # ---------------------------------------------------------------------------
 
-def test_nav_profile_full_persistence(client, tmp_path, monkeypatch):
+def test_mcp_profile_full_persistence(client, tmp_path, monkeypatch):
     """Alle Nav-Profil-Felder werden gespeichert und nach einem
     'Neustart' (config.save -> config.load) vollständig wiederhergestellt,
     inklusive tool_states, icon, system_prompt, skill_server."""
@@ -240,7 +256,7 @@ def test_nav_profile_full_persistence(client, tmp_path, monkeypatch):
     pid = _add_llm_profile(client, "llama")
 
     # Anlegen mit allen Feldern
-    resp = client.post("/api/nav-profiles", json={
+    resp = client.post("/api/mcp-profiles", json={
         "name": "voll",
         "upstreams": ["test-up"],
         "chat_profile_id": pid,
@@ -254,11 +270,13 @@ def test_nav_profile_full_persistence(client, tmp_path, monkeypatch):
 
     # 'Neustart' simulieren: die API hat bereits config.save() aufgerufen;
     # config.load() liest die gespeicherte Datei.
+    # Hinweis: config.load() fügt beim ersten Start ein Default-Profil hinzu
+    # (Schritt 7) — das "voll"-Profil ist das zweite.
     cfg = config.load()
-    assert len(cfg.nav_profiles) == 1
-    np = cfg.nav_profiles[0]
-    assert np.name == "voll"
-    assert np.upstreams == ["test-up"]
+    assert len(cfg.mcp_profiles) == 2
+    np = next(mp for mp in cfg.mcp_profiles if mp.name == "voll")
+    # Phase 2: Interner Skill-Server ist immer in der Allowlist
+    assert np.upstreams == ["test-up", "internal-skills"]
     assert np.chat_profile_id == pid
     assert np.analysis_profile_id == pid
     assert np.icon == "i-home"
@@ -267,7 +285,7 @@ def test_nav_profile_full_persistence(client, tmp_path, monkeypatch):
     assert np.tool_states == {}
 
     # Update: Werte ändern, dann erneut persistieren + laden
-    resp = client.put("/api/nav-profiles/voll", json={
+    resp = client.put("/api/mcp-profiles/voll", json={
         "upstreams": ["test-up"],
         "chat_profile_id": None,
         "analysis_profile_id": None,
@@ -279,25 +297,26 @@ def test_nav_profile_full_persistence(client, tmp_path, monkeypatch):
     assert resp.status_code == 200
 
     cfg2 = config.load()
-    np2 = cfg2.nav_profiles[0]
+    np2 = next(mp for mp in cfg2.mcp_profiles if mp.name == "voll")
     assert np2.chat_profile_id is None
     assert np2.icon == "i-star"
     assert np2.system_prompt == ""
     assert np2.skill_server == ""
 
 
-def test_nav_profile_legacy_config_defaults(tmp_path, monkeypatch):
-    """Altbestand: nav_profiles ohne optionale Felder laden mit Defaults
+def test_mcp_profile_legacy_config_defaults(tmp_path, monkeypatch):
+    """Altbestand: mcp_profiles ohne optionale Felder laden mit Defaults
     (icon=i-star, leere tool_states/system_prompt/skill_server)."""
     import config
     cfg_file = tmp_path / "cfg.json"
     cfg_file.write_text(json.dumps({
-        "nav_profiles": [{"name": "alt", "upstreams": ["x"]}],
+        "mcp_profiles": [{"name": "alt", "upstreams": ["x"]}],
     }))
     monkeypatch.setattr(config, "CONFIG_PATH", cfg_file)
     cfg = config.load()
-    np = cfg.nav_profiles[0]
-    assert np.name == "alt"
+    # Hinweis: config.load() fügt beim ersten Start ein Default-Profil hinzu
+    # (Schritt 7) — das "alt"-Profil ist das zweite.
+    np = next(mp for mp in cfg.mcp_profiles if mp.name == "alt")
     assert np.icon == "i-star"
     assert np.tool_states == {}
     assert np.system_prompt == ""
@@ -305,7 +324,8 @@ def test_nav_profile_legacy_config_defaults(tmp_path, monkeypatch):
     # Speichern + erneutes Laden erhält die Defaults
     config.save(cfg)
     cfg2 = config.load()
-    assert cfg2.nav_profiles[0].icon == "i-star"
+    np2 = next(mp for mp in cfg2.mcp_profiles if mp.name == "alt")
+    assert np2.icon == "i-star"
 
 
 def test_git_repo_persistence(tmp_path, monkeypatch):
@@ -326,79 +346,82 @@ def test_git_repo_persistence(tmp_path, monkeypatch):
 # A12: Nav-Profil-Token — /mcp/<token> setzt Server- und Tool-Auswahl durch
 # ---------------------------------------------------------------------------
 
-def test_nav_profile_token_created(client):
+def test_mcp_profile_token_created(client):
     """Anlegen erzeugt ein Token; die Liste zeigt es nur maskiert."""
     _add_upstream(client, "srv")
-    resp = client.post("/api/nav-profiles", json={
+    resp = client.post("/api/mcp-profiles", json={
         "name": "fam", "upstreams": ["srv"],
     }, headers={"Origin": "http://testserver"})
     assert resp.status_code == 200, resp.text
     token = resp.json()["token"]
     assert token and len(token) >= 20
     # Liste: nur maskiert, kein Klartext
-    profiles = client.get("/api/nav-profiles").json()["profiles"]
-    p = profiles[0]
+    profiles = client.get("/api/mcp-profiles").json()["profiles"]
+    p = next(x for x in profiles if x["name"] == "fam")
     assert p["has_token"] is True
     assert p["token_masked"].endswith(token[-4:])
     assert token not in json.dumps(profiles)
 
 
-def test_nav_profile_token_endpoints(client):
+def test_mcp_profile_token_endpoints(client):
     """Klartext-Token-Endpoint und regenerate-token (nur Admin)."""
     _add_upstream(client, "srv")
-    resp = client.post("/api/nav-profiles", json={
+    resp = client.post("/api/mcp-profiles", json={
         "name": "fam", "upstreams": ["srv"],
     }, headers={"Origin": "http://testserver"})
     old_token = resp.json()["token"]
     # Klartext-Endpoint
-    resp = client.get("/api/nav-profiles/fam/token")
+    resp = client.get("/api/mcp-profiles/fam/token")
     assert resp.status_code == 200
     assert resp.json()["token"] == old_token
     # Neu erzeugen
-    resp = client.post("/api/nav-profiles/fam/regenerate-token",
+    resp = client.post("/api/mcp-profiles/fam/regenerate-token",
                        headers={"Origin": "http://testserver"})
     assert resp.status_code == 200
     new_token = resp.json()["token"]
     assert new_token and new_token != old_token
-    resp = client.get("/api/nav-profiles/fam/token")
+    resp = client.get("/api/mcp-profiles/fam/token")
     assert resp.json()["token"] == new_token
     # Unbekanntes Profil -> 404
-    assert client.get("/api/nav-profiles/none/token").status_code == 404
-    assert client.post("/api/nav-profiles/none/regenerate-token",
+    assert client.get("/api/mcp-profiles/none/token").status_code == 404
+    assert client.post("/api/mcp-profiles/none/regenerate-token",
                        headers={"Origin": "http://testserver"}).status_code == 404
 
 
-def test_nav_profile_token_persistence(tmp_path, monkeypatch):
+def test_mcp_profile_token_persistence(tmp_path, monkeypatch):
     """Token überlebt save/load."""
     import config
     cfg_file = tmp_path / "cfg.json"
     monkeypatch.setattr(config, "CONFIG_PATH", cfg_file)
     cfg = config.GatewayConfig()
-    cfg.nav_profiles = [config.NavProfile(name="p", upstreams=["x"], token="tok-123")]
+    cfg.mcp_profiles = [config.MCPProfile(name="p", upstreams=["x"], token="tok-123")]
     config.save(cfg)
     cfg2 = config.load()
-    assert cfg2.nav_profiles[0].token == "tok-123"
+    # Hinweis: config.load() fügt beim ersten Start ein Default-Profil hinzu
+    # (Schritt 7) — das "p"-Profil ist das zweite.
+    mp = next(x for x in cfg2.mcp_profiles if x.name == "p")
+    assert mp.token == "tok-123"
 
 
-def test_nav_profile_token_tool_selection():
-    """profile_for_token liefert für ein Nav-Profil-Token ein
-    tool_allowed-kompatibles Dict: nur die gewählten Upstreams,
+def test_mcp_profile_token_tool_selection():
+    """profile_for_token liefert für ein MCP-Profil-Token ein
+    MCPProfile-Objekt: nur die gewählten Upstreams (Allowlist),
     tool_states werden durchgesetzt."""
-    from config import NavProfile
+    from config import MCPProfile
     cfg = GatewayConfig()
     cfg.upstreams = [
         UpstreamConfig(name="srv", transport="stdio", command="python3", args=["-c", "pass"]),
         UpstreamConfig(name="other", transport="stdio", command="python3", args=["-c", "pass"]),
     ]
-    cfg.nav_profiles = [NavProfile(
+    cfg.mcp_profiles = [MCPProfile(
         name="fam", upstreams=["srv"], token="nav-tok",
         tool_states={"srv:echo": "disabled", "srv:add": "search"},
     )]
     gw = Gateway(cfg)
     prof = gw.profile_for_token("nav-tok")
     assert prof is not None
-    assert prof["name"] == "fam"
-    # srv erlaubt, other deaktiviert (nicht im Profil)
+    assert prof.name == "fam"
+    # srv erlaubt, other deaktiviert (nicht in der Allowlist)
     assert gw.tool_allowed(prof, "x", "srv", tool_name="x", direct=True) is True
     assert gw.tool_allowed(prof, "x", "other", tool_name="x", direct=True) is False
     # tool_states: disabled blockiert
@@ -406,3 +429,175 @@ def test_nav_profile_token_tool_selection():
     # search: nur via search/execute erlaubt, nicht direkt
     assert gw.tool_allowed(prof, "add", "srv", tool_name="add", direct=True) is False
     assert gw.tool_allowed(prof, "add", "srv", tool_name="add", direct=False) is True
+
+
+# ---------------------------------------------------------------------------
+# Schritt 7: Default-Profil
+# ---------------------------------------------------------------------------
+
+def test_default_profile_created_on_first_start(tmp_path, monkeypatch):
+    """Beim ersten Start wird ein Default-Profil angelegt (Schritt 7)."""
+    import config
+    cfg_file = tmp_path / "cfg.json"
+    cfg_file.write_text(json.dumps({"upstreams": []}))
+    monkeypatch.setattr(config, "CONFIG_PATH", cfg_file)
+    cfg = config.load()
+    defaults = [mp for mp in cfg.mcp_profiles if mp.is_default]
+    assert len(defaults) == 1
+    assert defaults[0].name == "Default"
+    assert defaults[0].token  # sicher generiertes Token
+    # Persistenz: Default-Profil überlebt Neustart
+    cfg2 = config.load()
+    defaults2 = [mp for mp in cfg2.mcp_profiles if mp.is_default]
+    assert len(defaults2) == 1
+    assert defaults2[0].token == defaults[0].token
+
+
+def test_default_profile_has_all_upstreams(tmp_path, monkeypatch):
+    """Default-Profil enthält alle konfigurierten Upstreams."""
+    import config
+    cfg_file = tmp_path / "cfg.json"
+    cfg_file.write_text(json.dumps({
+        "upstreams": [
+            {"name": "srv1", "transport": "streamable_http", "url": "http://x"},
+            {"name": "srv2", "transport": "streamable_http", "url": "http://y"},
+        ]
+    }))
+    monkeypatch.setattr(config, "CONFIG_PATH", cfg_file)
+    cfg = config.load()
+    default = next(mp for mp in cfg.mcp_profiles if mp.is_default)
+    assert default.upstreams == ["srv1", "srv2"]
+
+
+def test_default_profile_exists_without_upstreams(tmp_path, monkeypatch):
+    """Default-Profil existiert auch ohne konfigurierte Upstreams."""
+    import config
+    cfg_file = tmp_path / "cfg.json"
+    cfg_file.write_text(json.dumps({"upstreams": []}))
+    monkeypatch.setattr(config, "CONFIG_PATH", cfg_file)
+    cfg = config.load()
+    default = next(mp for mp in cfg.mcp_profiles if mp.is_default)
+    assert default.upstreams == []
+
+
+def test_default_profile_not_renammable(client):
+    """Default-Profil kann nicht umbenannt werden (Schritt 7)."""
+    # Default-Profil existiert (bei erstem Start angelegt)
+    resp = client.get("/api/mcp-profiles")
+    profiles = resp.json()["profiles"]
+    default = next(p for p in profiles if p.get("is_default"))
+    resp = client.put("/api/mcp-profiles/" + default["name"],
+                      json={"new_name": "other", "upstreams": []},
+                      headers={"Origin": "http://testserver"})
+    assert resp.status_code == 409
+
+
+def test_default_profile_not_deletable(client):
+    """Default-Profil kann nicht gelöscht werden (Schritt 7)."""
+    resp = client.get("/api/mcp-profiles")
+    profiles = resp.json()["profiles"]
+    default = next(p for p in profiles if p.get("is_default"))
+    resp = client.delete("/api/mcp-profiles/" + default["name"],
+                         headers={"Origin": "http://testserver"})
+    assert resp.status_code == 409
+
+
+def test_new_upstream_added_to_default_profile(client):
+    """Neue Upstreams werden automatisch ins Default-Profil aufgenommen."""
+    _add_upstream(client, "new-srv")
+    resp = client.get("/api/mcp-profiles")
+    profiles = resp.json()["profiles"]
+    default = next(p for p in profiles if p.get("is_default"))
+    assert "new-srv" in default["upstreams"]
+
+
+def test_default_profile_is_normal_profile(client):
+    """Default-Profil ist ein normales MCP-Profil (kein Sonderweg)."""
+    resp = client.get("/api/mcp-profiles")
+    profiles = resp.json()["profiles"]
+    default = next(p for p in profiles if p.get("is_default"))
+    # Hat ein Token (wie jedes normale Profil)
+    assert default["has_token"]
+    # Token ist maskiert in der Liste
+    assert "token_masked" in default
+    # Klartext-Token nur über /token-Endpunkt
+    resp = client.get("/api/mcp-profiles/" + default["name"] + "/token")
+    assert resp.status_code == 200
+    assert resp.json()["token"]
+
+
+# ---------------------------------------------------------------------------
+# Schritt 8: Profil kopieren
+# ---------------------------------------------------------------------------
+
+def test_mcp_profile_copy(client):
+    """Kopieren: alle Einstellungen übernommen, neues Token, Original bleibt."""
+    _add_upstream(client, "srv")
+    # Original anlegen
+    resp = client.post("/api/mcp-profiles", json={
+        "name": "orig", "upstreams": ["srv"], "icon": "i-home",
+        "system_prompt": "Testprompt", "description": "Beschreibung",
+        "allow": ["tool1"], "deny": ["tool2"],
+    }, headers={"Origin": "http://testserver"})
+    assert resp.status_code == 200, resp.text
+    orig_token = resp.json()["token"]
+    # Kopieren
+    resp = client.post("/api/mcp-profiles/orig/copy", json={"name": "copy"},
+                       headers={"Origin": "http://testserver"})
+    assert resp.status_code == 200, resp.text
+    copy_token = resp.json()["token"]
+    assert copy_token and copy_token != orig_token
+    # Kopie hat alle Einstellungen
+    profiles = client.get("/api/mcp-profiles").json()["profiles"]
+    copy = next(p for p in profiles if p["name"] == "copy")
+    orig = next(p for p in profiles if p["name"] == "orig")
+    assert copy["upstreams"] == orig["upstreams"]
+    assert copy["icon"] == orig["icon"]
+    assert copy["system_prompt"] == orig["system_prompt"]
+    assert copy["description"] == orig["description"]
+    assert copy["allow"] == orig["allow"]
+    assert copy["deny"] == orig["deny"]
+    # Original bleibt unverändert (Token gleich)
+    assert orig["token_masked"].endswith(orig_token[-4:])
+    # Kopie ist kein Default
+    assert not copy["is_default"]
+
+
+def test_mcp_profile_copy_duplicate_name(client):
+    """Kopieren mit existierendem Namen -> 409."""
+    _add_upstream(client, "srv")
+    client.post("/api/mcp-profiles", json={"name": "a", "upstreams": ["srv"]},
+                headers={"Origin": "http://testserver"})
+    client.post("/api/mcp-profiles", json={"name": "b", "upstreams": ["srv"]},
+                headers={"Origin": "http://testserver"})
+    resp = client.post("/api/mcp-profiles/a/copy", json={"name": "b"},
+                       headers={"Origin": "http://testserver"})
+    assert resp.status_code == 409
+
+
+def test_mcp_profile_copy_invalid_name(client):
+    """Kopieren mit ungültigem Namen -> 422."""
+    _add_upstream(client, "srv")
+    client.post("/api/mcp-profiles", json={"name": "a", "upstreams": ["srv"]},
+                headers={"Origin": "http://testserver"})
+    resp = client.post("/api/mcp-profiles/a/copy", json={"name": "invalid name!"},
+                       headers={"Origin": "http://testserver"})
+    assert resp.status_code == 422
+
+
+def test_mcp_profile_copy_unknown_source(client):
+    """Kopieren eines unbekannten Profils -> 404."""
+    resp = client.post("/api/mcp-profiles/unknown/copy", json={"name": "x"},
+                       headers={"Origin": "http://testserver"})
+    assert resp.status_code == 404
+
+
+def test_mcp_profile_copy_default_is_normal(client):
+    """Kopie des Default-Profils ist ein normales Profil (kein Default)."""
+    resp = client.post("/api/mcp-profiles/Default/copy", json={"name": "default-copy"},
+                       headers={"Origin": "http://testserver"})
+    assert resp.status_code == 200, resp.text
+    profiles = client.get("/api/mcp-profiles").json()["profiles"]
+    copy = next(p for p in profiles if p["name"] == "default-copy")
+    assert not copy["is_default"]
+    assert copy["has_token"]

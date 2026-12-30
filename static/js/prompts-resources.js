@@ -33,12 +33,12 @@ async function loadPromptsResources(force = false) {
       _promptsData.resources = _FAKE_RESOURCES;
     }
     // Alte Server-Seite entfernt — nur die Nav-Profil-Listen aktualisieren
-    if (_activeNavProfile) renderNavProfileLists();
+    if (_activeMcpProfile) renderMcpProfileLists();
   } catch (e) {
     console.error('loadPromptsResources fehlgeschlagen:', e.message);
     // Fallback-Daten bei Fehler
     _promptsData.prompts = _FAKE_PROMPTS;
     _promptsData.resources = _FAKE_RESOURCES;
-    if (_activeNavProfile) renderNavProfileLists();
+    if (_activeMcpProfile) renderMcpProfileLists();
   }
 }

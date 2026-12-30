@@ -17,10 +17,10 @@ const LEGACY_SYSTEM_SUBPAGES = {
 function restoreTab() {
   const saved = localStorage.getItem('activeTab');
   if (!saved) { loadStats(); return; }
-  // Nav-Profil-Tab? (navprofile:<name>:<subpage> oder stats:<name>).
-  // Die Profile werden von loadNavProfiles() nachgeladen und dann
+  // Nav-Profil-Tab? (mcpprofile:<name>:<subpage> oder stats:<name>).
+  // Die Profile werden von loadMcpProfiles() nachgeladen und dann
   // erneut versucht (siehe dort).
-  if (saved.startsWith('navprofile:') || saved.startsWith('stats:')) {
+  if (saved.startsWith('mcpprofile:') || saved.startsWith('stats:')) {
     loadStats();
     return;
   }
@@ -61,12 +61,6 @@ async function loadSettings() {
     if (cfgHost) cfgHost.textContent = settings.host;
     const cfgPort = document.getElementById('cfg-port');
     if (cfgPort) cfgPort.textContent = settings.port;
-    // MCP-Token-Status anzeigen
-    const tokenStatus = document.getElementById('mcp-token-status');
-    if (tokenStatus) {
-      tokenStatus.textContent = settings.has_mcp_token ? '✓ konfiguriert' : '✗ nicht konfiguriert';
-      tokenStatus.className = settings.has_mcp_token ? 'status-ok' : 'status-warn';
-    }
     // Default-Passwort-Warnung anzeigen (Klasse statt style.display)
     const passwordWarning = document.getElementById('password-warning');
     if (passwordWarning) {
@@ -276,21 +270,6 @@ document.addEventListener('DOMContentLoaded', function() {
   if (addBtn) addBtn.addEventListener('click', addStdioCommand);
   if (saveBtn) saveBtn.addEventListener('click', saveStdioSettings);
 });
-
-async function rotateToken() {
-  const ok = await showConfirm(t('profiles.token_regenerate_confirm'));
-  if (!ok) return;
-  try {
-    const result = await api('/api/settings', { method: 'PUT', body: JSON.stringify({ regenerate_token: true }) });
-    loadSettings();
-    // Token einmalig in der Antwort anzeigen (Phase 4.4)
-    if (result && result.new_token) {
-      showTokenModal(t('settings_page.new_token_generated'), result.new_token, 'mcp-token-display');
-    } else {
-      notify('✓ ' + t('settings_page.new_token_generated'));
-    }
-  } catch (e) { notifyError(t('common.error') + ': ' + e.message); }
-}
 
 // Einheitliches Token-Anzeige-Modal (aria, Escape, Kopieren) — Baustein
 function showTokenModal(title, token, inputId) {

@@ -23,22 +23,24 @@ def smoke_test():
     
     # Config erstellen
     cfg = GatewayConfig()
-    cfg.mcp_token = "test-token-12345"
+    # Schritt 10: globales mcp_token entfernt
     cfg.upstreams = []
     gw = Gateway(cfg)
     
     # Test 1: Profil-Auth
     print("Test 1: Profil-Auth...")
-    gw.config.profiles = {
-        "testprofile": {
-            "token": "profile-token-abc",
-            "allow": ["*"],
-            "deny": [],
-            "deny_all": False,
-            "tool_states": {},
-            "upstreams_disabled": [],
-        }
-    }
+    from config import MCPProfile
+    gw.config.mcp_profiles = [
+        MCPProfile(
+            name="testprofile",
+            token="profile-token-abc",
+            allow=["*"],
+            deny=[],
+            deny_all=False,
+            tool_states={},
+            upstreams=[],  # Allowlist leer = kein Zugriff (neue Semantik)
+        )
+    ]
     
     # Main-Token
     profile = gw.profile_for_token("test-token-12345")
@@ -52,10 +54,13 @@ def smoke_test():
     
     # Test 2: tool_allowed
     print("\nTest 2: tool_allowed...")
-    profile_dict = gw.config.profiles["testprofile"]
+    # Mit neuer Semantik: Allowlist leer = kein Zugriff.
+    # Wir müssen die Upstreams in der Config haben und eine Allowlist setzen.
+    cfg.upstreams = [UpstreamConfig(name="any_upstream", transport="stdio", command="/bin/true", args=[])]
+    gw.config.mcp_profiles[0].upstreams = ["any_upstream"]
     
-    # Alles erlaubt (allow: *)
-    assert gw.tool_allowed(profile_dict, "any_tool", "any_upstream"), "Tool sollte erlaubt sein"
+    # Alles erlaubt (allow: *, upstream in Allowlist)
+    assert gw.tool_allowed(profile, "any_tool", "any_upstream"), "Tool sollte erlaubt sein"
     print("  ✓ tool_allowed funktioniert")
     
     # Test 3: Audit-Logging

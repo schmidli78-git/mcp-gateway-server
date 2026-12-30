@@ -122,11 +122,10 @@ Startpunkt ist `main.py` (ruft `gateway.main()` auf).
   Endpunkte außer `/api/me`, `PUT /api/users/admin/password`, `/logout`,
   `/login`, `/health` und statische Dateien mit
   `403 {"detail":"password change required"}` gesperrt.
-- MCP-Endpunkt: `http://<host>:8765/mcp` — Bearer-Token aus
-  `config.json`. Das gepackte Paket enthält **kein** `mcp_token`;
-  beim ersten Start wird ein zufälliges Token generiert. Bekannte
-  Platzhalter (`original-token`, `changeme`, leer, < 24 Zeichen) werden
-  abgelehnt und neu generiert.
+- MCP-Endpunkt: `http://<host>:8765/mcp` — Bearer-Token aus einem
+  MCP-Profil (`config.json` → `mcp_profiles[].token`). Das gepackte
+  Paket enthält **keine** Profil-Tokens; beim ersten Start wird ein
+  `Default`-Profil mit zufälligem Token generiert.
 - `/metrics`: Prometheus-Export; Zugriff nur mit `metrics_token` (Bearer)
   oder einer **Admin**-UI-Session.
 
@@ -137,7 +136,7 @@ Wichtige Felder:
 | Feld | Bedeutung |
 |------|-----------|
 | `host`, `port` | Listen-Adresse (Default `0.0.0.0:8765`) |
-| `mcp_token` | Bearer-Token für `/mcp` (wird generiert, wenn leer/Platzhalter/< 24 Zeichen) |
+| `mcp_profiles` | Liste der MCP-Profile (jedes mit eigenem Token für `/mcp`) |
 | `trusted_proxies` | CIDRs, deren `X-Forwarded-For/-Host` vertraut wird (nur wenn `trust_proxy=true`) |
 | `mcp_allowed_networks` | IP-Allowlist für `/mcp` |
 | `stdio_allowed_commands` | Allowlist absoluter Pfade für stdio-Upstreams (leer = deaktiviert) |

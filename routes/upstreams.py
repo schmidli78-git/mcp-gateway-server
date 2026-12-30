@@ -174,6 +174,10 @@ async def api_add_upstream(request: Request, payload: dict):
         reconnect=bool(payload.get("reconnect", True)),
     )
     gateway.config.upstreams.append(u)
+    # Neues Upstream automatisch ins Default-Profil aufnehmen (Schritt 7)
+    default_mp = next((x for x in gateway.config.mcp_profiles if x.is_default), None)
+    if default_mp is not None and u.name not in default_mp.upstreams:
+        default_mp.upstreams.append(u.name)
     from config import save; save(gateway.config)
 
     # Verbindung aufbauen

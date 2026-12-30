@@ -234,9 +234,9 @@ def test_api_endpoints_locked_during_setup(tmp_path):
          TestClient(app) as client:
         client.post("/login", data={"username": "admin", "password": "admin-pass"},
                     headers={"Origin": "http://testserver"})
-        for path in ("/api/settings", "/api/profiles", "/api/stats",
+        for path in ("/api/settings", "/api/mcp-profiles", "/api/stats",
                      "/api/upstreams", "/api/audit", "/api/agent/settings",
-                     "/api/skills", "/api/nav-profiles"):
+                     "/api/skills", "/api/mcp-profiles"):
             assert client.get(path).status_code == 403, path
         # Mutierende Endpunkte ebenfalls gesperrt
         resp = client.post("/api/upstreams",
@@ -275,7 +275,7 @@ def test_setup_lock_cannot_be_bypassed_by_direct_api(tmp_path):
         resp = client.put("/api/settings", json={"host": "evil"},
                           headers={"Origin": "http://testserver"})
         assert resp.status_code == 403
-        resp = client.delete("/api/profiles/test",
+        resp = client.delete("/api/mcp-profiles/test",
                              headers={"Origin": "http://testserver"})
         assert resp.status_code == 403
 
@@ -288,7 +288,7 @@ def test_mcp_not_reachable_during_setup(tmp_path):
     UI-Session."""
     gw, app, users_file = _make_app_and_client(tmp_path, must_change=True)
     cfg = gw.config
-    cfg.mcp_token = "mcp-token-1234567890abcdef"
+    # Schritt 10: globales mcp_token entfernt
     with patch("gateway.USERS_PATH", users_file), \
          patch("gateway.SESSION_PATH", tmp_path / "sessions.json"), \
          TestClient(app) as client:
@@ -600,7 +600,7 @@ def test_after_change_session_invalid_and_relogin_works(tmp_path):
 
         # Normale Oberfläche verfügbar (Endpunkte nicht mehr gesperrt)
         assert client.get("/api/settings").status_code == 200
-        assert client.get("/api/profiles").status_code == 200
+        assert client.get("/api/mcp-profiles").status_code == 200
 
 
 # ---------------------------------------------------------------------------
@@ -618,7 +618,7 @@ def test_user_without_flag_not_affected(tmp_path):
         assert client.get("/api/me").json()["must_change_password"] is False
         # Alle Endpunkte erreichbar
         assert client.get("/api/settings").status_code == 200
-        assert client.get("/api/profiles").status_code == 200
+        assert client.get("/api/mcp-profiles").status_code == 200
         assert client.get("/api/stats").status_code == 200
 
 

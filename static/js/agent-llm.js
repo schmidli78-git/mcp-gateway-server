@@ -168,17 +168,17 @@ async function loadAgentSettings() {
     renderModelSelection();
     renderSystemAssistentForm();
     renderAgentSettingsForm(_agentSchema);
-    renderNavProfiles();
-    renderNavProfilePages();
+    renderMcpProfiles();
+    renderMcpProfilePages();
     updateHomeStepStatus();
     // Aktive Profil-Seite nach dem Re-Render wieder aktivieren
-    // (renderNavProfilePages ersetzt die Seiten und verliert damit
+    // (renderMcpProfilePages ersetzt die Seiten und verliert damit
     // den active-Zustand).
     try {
       const saved = localStorage.getItem('activeTab');
-      if (saved && (saved.startsWith('navprofile:') || saved.startsWith('stats:'))) {
+      if (saved && (saved.startsWith('mcpprofile:') || saved.startsWith('stats:'))) {
         const name = saved.split(':')[1];
-        if (_navProfiles.some(p => p.name === name)) activateTab(saved);
+        if (_mcpProfiles.some(p => p.name === name)) activateTab(saved);
       }
     } catch (e) { /* ignorieren */ }
     updateHomeHints();

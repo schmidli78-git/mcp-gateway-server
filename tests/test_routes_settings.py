@@ -46,7 +46,6 @@ def test_settings_get_success(client):
     data = resp.json()
     assert "host" in data
     assert "port" in data
-    assert "has_mcp_token" in data
     assert "trust_proxy" in data
     assert "mcp_allowed_networks" in data
     assert "keepalive_interval" in data
@@ -146,15 +145,14 @@ def test_settings_update_metrics_token_too_short(client):
     assert "mindestens 16 Zeichen" in resp.text
 
 
-def test_settings_update_regenerate_token(client):
-    """PUT /api/settings regenerate_token → 200, neues Token zurückgeben."""
+def test_settings_update_regenerate_token_removed(client):
+    """Schritt 10: regenerate_token wurde entfernt — PUT ignoriert es (200, kein new_token)."""
     resp = client.put("/api/settings", json={"regenerate_token": True},
                       headers={"Origin": "http://testserver"})
     assert resp.status_code == 200
     data = resp.json()
     assert data["ok"] is True
-    assert "new_token" in data
-    assert len(data["new_token"]) > 20
+    assert "new_token" not in data
 
 
 def test_settings_update_stdio_commands(client):
@@ -215,30 +213,32 @@ def test_settings_update_stdio_script_dir_root(client):
 
 
 def test_settings_update_rename_profile(client):
-    """PUT /api/settings rename_profile → 200."""
+    """PUT /api/settings mcp_profile_rename → 200."""
     # Profil anlegen (direkt in der Config)
+    from config import MCPProfile
     gateway = client.app.state.gateway
-    gateway.config.profiles["old"] = {"allow": ["tool1"]}
+    gateway.config.mcp_profiles = [MCPProfile(name="old", allow=["tool1"])]
     
     # Umbenennen
-    resp = client.put("/api/settings", json={"rename_profile": {"from": "old", "to": "new"}},
+    resp = client.put("/api/settings", json={"mcp_profile_rename": {"from": "old", "to": "new"}},
                       headers={"Origin": "http://testserver"})
     assert resp.status_code == 200
 
 
 def test_settings_update_rename_profile_not_found(client):
-    """PUT /api/settings rename_profile unbekanntes Profil → 404."""
-    resp = client.put("/api/settings", json={"rename_profile": {"from": "unknown", "to": "new"}},
+    """PUT /api/settings mcp_profile_rename unbekanntes Profil → 404."""
+    resp = client.put("/api/settings", json={"mcp_profile_rename": {"from": "unknown", "to": "new"}},
                       headers={"Origin": "http://testserver"})
     assert resp.status_code == 404
 
 
 def test_settings_update_rename_profile_invalid_name(client):
-    """PUT /api/settings rename_profile ungültiger Name → 400."""
+    """PUT /api/settings mcp_profile_rename ungültiger Name → 400."""
     # Profil anlegen (direkt in der Config)
+    from config import MCPProfile
     gateway = client.app.state.gateway
-    gateway.config.profiles["old"] = {"allow": ["tool1"]}
+    gateway.config.mcp_profiles = [MCPProfile(name="old", allow=["tool1"])]
     
-    resp = client.put("/api/settings", json={"rename_profile": {"from": "old", "to": "invalid name!"}},
+    resp = client.put("/api/settings", json={"mcp_profile_rename": {"from": "old", "to": "invalid name!"}},
                       headers={"Origin": "http://testserver"})
     assert resp.status_code == 400

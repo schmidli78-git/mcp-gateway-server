@@ -119,7 +119,7 @@ async def test_chat_route_with_mocked_llm(tmp_path, monkeypatch):
     class MockGateway:
         def __init__(self):
             self.config = MagicMock()
-            self.config.profiles = {}
+            self.config.mcp_profiles = []
             self.upstreams = {}
             self.direct_tools = {}
 
@@ -172,7 +172,7 @@ async def test_chat_route_with_mocked_llm(tmp_path, monkeypatch):
     mock_response_2.status_code = 200
     mock_response_2.json.return_value = {
         "choices": [{"message": {
-            "content": "Ein Profil wird ueber POST /api/profiles angelegt. Quelle: profiles#was-ein-profil-ist",
+            "content": "Ein Profil wird ueber POST /api/mcp-profiles angelegt. Quelle: profiles#was-ein-profil-ist",
             "tool_calls": []
         }}]
     }

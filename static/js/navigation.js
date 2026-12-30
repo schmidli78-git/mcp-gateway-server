@@ -21,24 +21,24 @@ function activateTab(page) {
     t.removeAttribute('aria-current');
   });
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-  // Dynamische Seiten: navprofile:<name>:<subpage> und stats:<name>
+  // Dynamische Seiten: mcpprofile:<name>:<subpage> und stats:<name>
   let pageId = null;
   let titleText = null;
-  if (page.startsWith('navprofile:')) {
+  if (page.startsWith('mcpprofile:')) {
     const parts = page.split(':');
     const name = parts[1];
     const sub = parts[2] || 'overview';
-    pageId = 'page-navprofile-' + name;
+    pageId = 'page-mcpprofile-' + name;
     titleText = name;
-    _activeNavProfile = name;
-    activateNavProfileSubpage(name, sub);
+    _activeMcpProfile = name;
+    activateMcpProfileSubpage(name, sub);
   } else if (page.startsWith('stats:')) {
     // Legacy: stats:<name> -> Statistik-Subtab des Profils
     const name = page.split(':')[1];
-    pageId = 'page-navprofile-' + name;
+    pageId = 'page-mcpprofile-' + name;
     titleText = name;
-    _activeNavProfile = name;
-    activateNavProfileSubpage(name, 'stats');
+    _activeMcpProfile = name;
+    activateMcpProfileSubpage(name, 'stats');
   } else {
     pageId = 'page-' + page;
   }

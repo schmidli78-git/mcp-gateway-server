@@ -240,10 +240,10 @@
           <svg class="icon" aria-hidden="true"><use href="#i-chat"></use></svg>
           <span class="nav-label" data-i18n="nav.assistant">Assistent</span>
         </button></li>
-        <!-- Nav-Profile: dynamische Gruppen (renderNavProfiles in app.js).
+        <!-- MCP-Profile: dynamische Gruppen (renderMcpProfiles in app.js).
              Container ist ein <ul>, damit die dynamisch eingefuegten
              <li>-Elemente gueltig verschachtelt sind (axe: listitem). -->
-        <li><ul id="nav-profiles-container" class="nav-sublist"></ul></li>
+        <li><ul id="mcp-profiles-container" class="nav-sublist"></ul></li>
 
         <li><button class="nav-item" data-page="settings" data-i18n-title="nav.settings" title="System">
           <svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg>
@@ -315,7 +315,7 @@
                     <td class="home-step-status"></td>
                   </tr>
                   <tr data-step="profile">
-                    <td><span class="home-step-num">2</span><button class="home-step-link" data-goto="navprofile" data-i18n="home.step_profile">Profil anlegen</button></td>
+                    <td><span class="home-step-num">2</span><button class="home-step-link" data-goto="mcpprofile" data-i18n="home.step_profile">Profil anlegen</button></td>
                     <td class="home-step-status"></td>
                   </tr>
                   <tr data-step="gateway-done" class="home-step-done-row">
@@ -346,7 +346,7 @@
                     <td class="home-step-status"></td>
                   </tr>
                   <tr data-step="sysprompt">
-                    <td><span class="home-step-num">4</span><button class="home-step-link" data-goto="navprofile" data-i18n="home.ai_step_sysprompt">Systemprompt im Profil erfassen</button></td>
+                    <td><span class="home-step-num">4</span><button class="home-step-link" data-goto="mcpprofile" data-i18n="home.ai_step_sysprompt">Systemprompt im Profil erfassen</button></td>
                     <td class="home-step-status"></td>
                   </tr>
                   <tr data-step="skill">
@@ -365,8 +365,8 @@
       </div>
     </div>
 
-    <!-- Nav-Profile: dynamische Seiten (renderNavProfiles in app.js) -->
-    <div id="nav-profile-pages"></div>
+    <!-- MCP-Profile: dynamische Seiten (renderMcpProfiles in app.js) -->
+    <div id="mcp-profile-pages"></div>
 
 
 
@@ -624,7 +624,7 @@
         <ul>
           <li><code>GET /api/upstreams</code> – Liste aller Upstreams.</li>
           <li><code>GET /api/stats</code> – Statistikdaten.</li>
-          <li><code>GET /api/profiles</code> – Profil-Konfiguration.</li>
+          <li><code>GET /api/mcp-profiles</code> – Profil-Konfiguration.</li>
 
           <li><code>GET /api/settings</code> – Gateway-Konfiguration.</li>
           <li><code>GET /api/me</code> – Aktueller Benutzer.</li>
@@ -770,25 +770,25 @@
               <tbody>
                 <tr>
                   <td>GET</td>
-                  <td><code>/api/profiles</code></td>
+                  <td><code>/api/mcp-profiles</code></td>
                   <td>Liste aller Profile</td>
                   <td>Keine</td>
                 </tr>
                 <tr>
                   <td>POST</td>
-                  <td><code>/api/profiles</code></td>
+                  <td><code>/api/mcp-profiles</code></td>
                   <td>Neues Profil erstellen</td>
                   <td><code>name</code>, <code>tools</code></td>
                 </tr>
                 <tr>
                   <td>PUT</td>
-                  <td><code>/api/profiles/{name}</code></td>
+                  <td><code>/api/mcp-profiles/{name}</code></td>
                   <td>Profil aktualisieren</td>
                   <td><code>name</code>, <code>tools</code></td>
                 </tr>
                 <tr>
                   <td>DELETE</td>
-                  <td><code>/api/profiles/{name}</code></td>
+                  <td><code>/api/mcp-profiles/{name}</code></td>
                   <td>Profil löschen</td>
                   <td>Keine</td>
                 </tr>
@@ -1118,19 +1118,6 @@ Content-Type: application/json
             <div class="card-body">
               <p class="small-text"><span data-i18n="settings_page.mcp_access_desc">Steuert, wer auf den MCP-Endpunkt zugreifen darf.</span></p>
 
-              <h4 class="subheading" data-i18n="settings_page.mcp_token">MCP-Token</h4>
-              <table class="settings-table">
-                <tr><td><span class="settings-label" data-i18n="settings_page.mcp_token">MCP-Token:</span></td><td>
-                  <div class="metrics-token-row">
-                    <span id="mcp-token-status"></span>
-                    <button class="icon-btn" id="rotate-token-btn" data-i18n-title="settings_page.rotate_token" data-i18n-aria="settings_page.rotate_token" title="neues Token generieren" aria-label="neues Token generieren">
-                      <svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg>
-                    </button>
-                  </div>
-                </td></tr>
-              </table>
-              <p class="hint-text" data-i18n="settings_page.warning_token">Bei Neugenerierung müssen alle MCP-Clients das neue Token eintragen (HA, OpenWebUI, etc.).</p>
-
               <h4 class="subheading" data-i18n="settings_page.trust_proxy">Trust Proxy</h4>
               <p class="hint-text"><span data-i18n="settings_page.trust_proxy_desc">Aktivieren, wenn das Gateway hinter einem Reverse Proxy läuft (nginx, Caddy, Traefik). Das Gateway vertraut dann dem X-Forwarded-Host-Header.</span></p>
               <div class="form-row">
@@ -1309,10 +1296,10 @@ Content-Type: application/json
 
 <script src="/static/markdown.js?v=1"></script>
 <script src="/static/js/core.js?v=171"></script>
-<script src="/static/js/nav-profile-core.js?v=171"></script>
-<script src="/static/js/nav-profile-lists.js?v=171"></script>
-<script src="/static/js/nav-profile-stats.js?v=171"></script>
-<script src="/static/js/nav-profile-crud.js?v=171"></script>
+<script src="/static/js/mcp-profile-core.js?v=172"></script>
+<script src="/static/js/mcp-profile-lists.js?v=172"></script>
+<script src="/static/js/mcp-profile-stats.js?v=172"></script>
+<script src="/static/js/mcp-profile-crud.js?v=172"></script>
 <script src="/static/js/agent-llm.js?v=171"></script>
 <script src="/static/js/agent-llm-profiles.js?v=171"></script>
 <script src="/static/js/agent-skills.js?v=171"></script>

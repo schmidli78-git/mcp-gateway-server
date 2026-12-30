@@ -1,5 +1,40 @@
 # Release Notes
 
+## v0.1.5 (2026-12-30)
+
+### Skills Extension SEP-2640 (Phase 2 + 2.1)
+- Interner Skill-Server (`internal-skills`): geschützt in allen Profilen,
+  nicht löschbar/umbenennbar/deaktivierbar
+- SEP-2640 Skills Extension: `skills/list`, `skills/get` und `resources/read`
+  für `skill://`-URIs, standardkonform
+- Ressourcenmanifeste mit SHA-256-Digest und Dateigröße pro Datei
+- Frontmatter als verbatim JSON-Objekt (`uri`, `frontmatter`, `resources`)
+- Pagination mit `cursor`/`nextCursor`, atomare Einträge
+- Verschachtelte Skills (Nested-Skill-Semantik)
+- Sicherheitsprüfungen: Path-Traversal, Symlinks, Dateigrößen-/Verzeichnislimits,
+  Profilisolation auf allen Zugriffspfaden
+- Error-Code `-32602` (Invalid params) für unbekannte/deaktivierte Skills
+- 11 SEP-2640-Integrationstests mit echtem MCP-Transport (Streamable HTTP)
+- Konformitätsmatrix: `docs/sep2640-conformance-matrix.md`
+
+### MCP-Profile (Nav-Profile)
+- MCP-Profile mit Bearer-Token-Auth für den MCP-Endpunkt
+- Profilbezogene Tool- und Skill-Berechtigungen (Allowlist/Denylist)
+- Profil-Statistiken mit Diagrammen
+- Modell-Auswahl pro Profil-Box (Support-Assistent, Optimierer)
+
+### Skills Phase 2
+- Rekursive Skill-Discovery mit Sicherheitsgrenzen
+- Skill-Overrides (Description, Param-Overrides)
+- Profilbezogene Skill-Berechtigungen (`skill_states`)
+
+### Docker-MCP-Prüfprototyp
+- `docker_mcp_prototype.py`: Erkennung und Prüfung der Docker-MCP-Umgebung
+  (CLI, Engine, Berechtigungen, Toolkit) ohne Shell-Ausführung
+
+### Tests
+- 495 bestanden, 2 übersprungen (Baseline v0.1.4: 439)
+
 ## v0.1.4 (2026-12-29)
 
 ### Server-Modularisierung (Phase 9)

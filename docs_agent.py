@@ -445,10 +445,10 @@ def tool_catalog(query: str, gateway, limit: int = 10) -> list[dict]:
             params = list((schema.get("properties") or {}).keys())
             # Profile, in denen das Tool freigegeben ist
             profiles = []
-            for pname, pdata in gateway.config.profiles.items():
-                if gateway.tool_allowed(pdata, t.name, up_name,
+            for mp in gateway.config.mcp_profiles:
+                if gateway.tool_allowed(mp, t.name, up_name,
                                         tool_name=t.name, direct=True):
-                    profiles.append(pname)
+                    profiles.append(mp.name)
 
             search_text = " ".join([up_name, t.name, description] + params)
             search_tokens = _tokenize(search_text)

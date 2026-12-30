@@ -221,8 +221,9 @@ class TestCollectContext:
         # Tools in zwei Upstreams
         _setup_upstream(gw, "srv1", [_make_tool("tool_a", "Tool A", {"p1": {"type": "string", "description": "Param 1"}})])
         _setup_upstream(gw, "srv2", [_make_tool("tool_b", "Tool B")])
-        # Profil mit deaktiviertem srv2
-        gw.config.profiles["prof1"] = {"upstreams_disabled": ["srv2"], "system_prompt": "Prof-Prompt"}
+        # Profil mit Allowlist nur srv1 (srv2 deaktiviert)
+        from config import MCPProfile
+        gw.config.mcp_profiles = [MCPProfile(name="prof1", upstreams=["srv1"], system_prompt="Prof-Prompt")]
 
         # collect_context ist Closure-intern in build_web_app — wir testen
         # ueber die Route mit mocked LLM (siehe TestRoute). Hier nur

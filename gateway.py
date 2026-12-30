@@ -48,19 +48,10 @@ def _current_profile(gateway: "Gateway") -> dict | None:
 def _current_profile_name(gateway: "Gateway") -> str:
     """Profilname des aktuellen MCP-Clients; 'main' ohne Profil."""
     p = _current_profile(gateway)
-    # Profile haben keinen "name"-Key; der Name ist der Key im profiles-Dict.
-    # Wir müssen den Namen aus dem Token ermitteln.
     if p is None:
         return "main"
-    token = _MCP_TOKEN.get()
-    for name, profile in gateway.config.profiles.items():
-        if profile.get("token") == token:
-            return name
-    # Nav-Profile: Adapter-Dict trägt den Namen direkt
-    nav_name = p.get("name")
-    if nav_name:
-        return nav_name
-    return "?"
+    # MCPProfile trägt den Namen direkt als Feld.
+    return getattr(p, "name", "?") or "?"
 
 
 from mcp import ClientSession, StdioServerParameters
@@ -72,7 +63,7 @@ import mcp.types as types
 # Module (Modularisierung). Die lokalen Implementationen in dieser Datei
 # sind maßgeblich; die Parallel-Implementationen auth.py/metrics.py/
 # upstream.py wurden entfernt.
-from config import GatewayConfig, UpstreamConfig, load_json_tolerant, is_placeholder_token
+from config import GatewayConfig, UpstreamConfig, MCPProfile, load_json_tolerant, is_placeholder_token
 from mcp_server import build_mcp_server, META_TOOL_NAMES
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -139,6 +130,10 @@ class Upstream:
                 and t.name not in search]
 
 
+# Interner Skill-Server: protected, nicht löschbar/umbenennbar/deaktivierbar
+INTERNAL_SKILL_SERVER = "internal-skills"
+
+
 class Gateway(AuditMixin):
     def __init__(self, config: GatewayConfig):
         self.config = config
@@ -156,48 +151,44 @@ class Gateway(AuditMixin):
         # Server->Client-Notifications (tools/list_changed) sind im
         # Stateless-Modus nicht möglich — der Client ruft tools/list
         # erneut auf, um Tool-Änderungen zu sehen.
+        # Phase 2: Internen Skill-Server in jedes Profil aufnehmen
+        self._ensure_internal_skill_server()
+
+    # -- internal skill server (Phase 2) --------------------------------
+
+    def _ensure_internal_skill_server(self) -> None:
+        """Stellt sicher, dass der interne Skill-Server in jedem Profil
+        als Upstream-Eintrag vorhanden ist (protected).
+
+        Der interne Skill-Server ist nicht als normaler Upstream konfiguriert,
+        sondern wird automatisch in jedes Profil aufgenommen. Er kann nicht
+        gelöscht, umbenannt oder deaktiviert werden.
+        """
+        for mp in self.config.mcp_profiles:
+            if INTERNAL_SKILL_SERVER not in mp.upstreams:
+                mp.upstreams.append(INTERNAL_SKILL_SERVER)
+
+    def is_internal_skill_server(self, name: str) -> bool:
+        """Prüft, ob ein Name der interne Skill-Server ist."""
+        return name == INTERNAL_SKILL_SERVER
 
     # -- profile access control -----------------------------------------
 
-    def profile_for_token(self, token: str) -> dict | None:
-        """Profil für einen MCP-Bearer-Token. Main-Token = None (kein Profil).
+    def profile_for_token(self, token: str) -> "MCPProfile | None":
+        """MCPProfile für einen MCP-Bearer-Token. Main-Token = None (kein Profil).
 
-        Profile sind unter dem Namen gespeichert (profiles[name] = {..., "token": ...}).
-        Der Token-Vergleich ist konstant-zeitig (hmac.compare_digest) und
-        läuft über ALLE Profile ohne Early-Exit (kein Timing-Leak).
-        Nav-Profile (config.nav_profiles) werden zusätzlich geprüft: ihr
-        Token setzt die Tool-Auswahl (upstreams + tool_states) durch.
+        Sucht den Token in config.mcp_profiles (eine Liste). Der
+        Token-Vergleich ist konstant-zeitig (hmac.compare_digest) und
+        läuft über alle Profile ohne Early-Exit (kein Timing-Leak).
         """
+        if not token:
+            return None
         found = None
-        # Token in Profil-Dicts suchen — über alle Profile, ohne Early-Exit
-        # (Main-Token-Zweig entfernt: wirkungslos, da found = None bereits gesetzt ist)
-        for name, profile in self.config.profiles.items():
-            stored = profile.get("token", "")
-            if token and hmac.compare_digest(token.encode("utf-8"), stored.encode("utf-8")):
-                found = profile
-        # Nav-Profile: Token -> Adapter-Dict für tool_allowed()
-        for np in self.config.nav_profiles:
-            stored = getattr(np, "token", "") or ""
-            if token and stored and hmac.compare_digest(token.encode("utf-8"), stored.encode("utf-8")):
-                return self._nav_profile_as_profile_dict(np)
+        for mp in self.config.mcp_profiles:
+            stored = mp.token or ""
+            if stored and hmac.compare_digest(token.encode("utf-8"), stored.encode("utf-8")):
+                found = mp
         return found
-
-    def _nav_profile_as_profile_dict(self, np) -> dict:
-        """Nav-Profil als profiles-kompatibles Dict für tool_allowed().
-
-        Nav-Profile haben eine Allowlist (upstreams) statt einer
-        Disable-Liste: Upstreams, die nicht im Profil stehen, sind
-        deaktiviert. tool_states (active|search|disabled) wird 1:1
-        übernommen. allow/deny/deny_all existieren nicht in der neuen
-        Oberfläche und bleiben leer.
-        """
-        allowed = set(np.upstreams or [])
-        disabled = [u.name for u in self.config.upstreams if u.name not in allowed]
-        return {
-            "name": np.name,
-            "upstreams_disabled": disabled,
-            "tool_states": dict(getattr(np, "tool_states", {}) or {}),
-        }
 
     @staticmethod
     def _pattern_matches(pattern: str, name: str) -> bool:
@@ -345,51 +336,57 @@ class Gateway(AuditMixin):
         if not re.match(r'^[A-Za-z0-9_-]+$', name):
             raise ValueError(f"tool name contains invalid characters: {name}")
 
-    def tool_allowed(self, profile: dict | None, exposed_name: str, upstream: str,
+    def tool_allowed(self, profile: "MCPProfile | None", exposed_name: str, upstream: str,
                      *, tool_name: str | None = None, direct: bool = True) -> bool:
-        """Prüft, ob ein Tool für ein Profil erlaubt ist.
+        """Prüft, ob ein Tool für ein MCP-Profil erlaubt ist.
 
-        Ohne Profil (Main-Token) ist alles erlaubt. Ein Profil kann:
-          - "upstreams_disabled": Liste von Upstream-Namen (ganzer Server aus)
-          - "tool_states": {"upstream:tool": active|search|disabled}
-            explizite Zustände gewinnen immer gegenüber Modus/Mustern
-          - "allow"/"deny": Muster für Tools OHNE expliziten Zustand
-          - "deny_all": true -> nur allow-Liste, alles andere blockiert
+        Verbindliche Berechtigungspriorität (Schritt 4):
+          1. Upstream-Allowlist: upstream nicht in profile.upstreams → ablehnen.
+             (active darf niemals einen nicht freigegebenen Upstream öffnen.)
+          2. tool_states: disabled → ablehnen; search bei direct → ablehnen;
+             active → erlauben (gewinnt gegenüber deny/allow-Mustern).
+          3. deny-Muster: Treffer → ablehnen.
+          4. deny_all: nur bei passendem allow-Muster erlaubt.
+          5. allow leer (und deny_all aus) → erlaubt.
+          6. allow-Muster: mindestens ein Treffer nötig.
+
+        Muster werden gegen ALLE Namensformen geprüft:
+          roher Name, präfixierter Name, "upstream:roh", "upstream:präfixiert".
+
+        profile=None: wird abgelehnt (Schritt 9: kein anonymer oder
+        unprofilierter Zugriff — jeder Token gehört genau einem MCPProfile).
 
         direct=True bedeutet Aufruf als direktes Tool; direct=False
         (search_tools/execute_tool) erlaubt auch Tools im Zustand "search".
         """
+        # Schritt 9: kein anonymer/unprofilierter Zugriff.
         if profile is None:
-            return True
-        # Server-Abschaltung im Profil
-        if upstream in (profile.get("upstreams_disabled") or []):
             return False
-        # Expliziter Tool-Zustand (Gewinn over Modus/Muster)
+        # 1. Upstream-Allowlist (hat immer Vorrang)
+        if upstream not in (profile.upstreams or []):
+            return False
+        # 2. Expliziter Tool-Zustand (Gewinn über Muster)
         raw = tool_name or exposed_name
-        state = (profile.get("tool_states") or {}).get(f"{upstream}:{raw}")
+        state = (profile.tool_states or {}).get(f"{upstream}:{raw}")
         if state == "disabled":
             return False
         if state == "search" and direct:
             return False
         if state == "active":
             return True
-        # Muster werden gegen ALLE Namensformen geprüft (konsistent für
-        # direct und execute_tool/search_tools):
-        #   roher Name, präfixierter Name, "upstream:roh", "upstream:präfixiert"
-        raw = tool_name or exposed_name
+        # 3./4./5./6. Muster gegen alle Namensformen
         prefix = ""
         up_obj = self.upstreams.get(upstream)
         if up_obj is not None:
             prefix = up_obj.config.tool_prefix or ""
         prefixed = f"{prefix}{raw}" if prefix else raw
         names = {raw, prefixed, f"{upstream}:{raw}", f"{upstream}:{prefixed}"}
-        
-        deny = profile.get("deny", []) or []
-        for p in deny:
+
+        for p in (profile.deny or []):
             if any(self._pattern_matches(p, n) for n in names):
                 return False
-        allow = profile.get("allow", []) or []
-        if profile.get("deny_all"):
+        allow = profile.allow or []
+        if profile.deny_all:
             for p in allow:
                 if any(self._pattern_matches(p, n) for n in names):
                     return True
@@ -677,12 +674,22 @@ class Gateway(AuditMixin):
             await self.connect_upstream(u)
         self.rebuild_direct_tools()
 
+    def _rename_profile_refs(self, old_name: str, new_name: str) -> None:
+        """Referenzen eines Profils beim Umbenennen mitziehen.
+
+        Der Profilname selbst ist in MCPProfile.name bereits umgestellt;
+        hier werden nur externe Referenzen nachgezogen (z. B. Audit-Log
+        ist nicht umbenennbar — keine Aktion nötig). Die Methode existiert
+        als Haken für spätere Schritte (Default-Profil, Statistik).
+        """
+        pass
+
     def _rename_upstream_refs(self, old_name: str, new_name: str) -> None:
         """Referenzen eines Upstreams beim Umbenennen mitziehen.
 
         - tool_state.json: Eintrag des alten Namens auf den neuen Namen
-        - Profile: upstreams_disabled-Einträge und tool_states-Keys
-          ("upstream:tool") umschreiben
+        - MCPProfile: upstreams (Allowlist), tool_states-Keys
+          ("upstream:tool") und skill_server umschreiben
         """
         # tool_state.json (persistiert, wird bei load_tool_state gelesen)
         if TOOL_STATE_PATH.exists():
@@ -695,27 +702,26 @@ class Gateway(AuditMixin):
                     os.replace(tmp, TOOL_STATE_PATH)
             except Exception as e:
                 log.warning("could not rename tool_state entry: %s", e)
-        # Profile-Referenzen
-        for profile in self.config.profiles.values():
-            ups_disabled = profile.get("upstreams_disabled") or []
-            profile["upstreams_disabled"] = [
-                new_name if s == old_name else s for s in ups_disabled
-            ]
-            states = profile.get("tool_states") or {}
+        # MCPProfile-Referenzen
+        for mp in self.config.mcp_profiles:
+            mp.upstreams = [new_name if s == old_name else s for s in mp.upstreams]
+            states = mp.tool_states or {}
             new_states = {}
             for key, val in states.items():
                 if key.startswith(f"{old_name}:"):
                     new_states[f"{new_name}:{key[len(old_name) + 1:]}"] = val
                 else:
                     new_states[key] = val
-            profile["tool_states"] = new_states
+            mp.tool_states = new_states
+            if mp.skill_server == old_name:
+                mp.skill_server = new_name
 
     def _cleanup_upstream_refs(self, name: str) -> None:
         """Referenzen eines gelöschten Upstreams entfernen.
 
         - tool_state.json: Eintrag des Upstreams löschen
-        - Profile: upstreams_disabled-Einträge und tool_states-Keys
-          ("upstream:tool") des Upstreams entfernen
+        - MCPProfile: upstreams (Allowlist), tool_states-Keys
+          ("upstream:tool") und skill_server des Upstreams entfernen
         """
         # tool_state.json
         if TOOL_STATE_PATH.exists():
@@ -728,15 +734,15 @@ class Gateway(AuditMixin):
                     os.replace(tmp, TOOL_STATE_PATH)
             except Exception as e:
                 log.warning("could not clean tool_state entry: %s", e)
-        # Profile-Referenzen
+        # MCPProfile-Referenzen
         prefix = f"{name}:"
-        for profile in self.config.profiles.values():
-            ups_disabled = profile.get("upstreams_disabled") or []
-            profile["upstreams_disabled"] = [s for s in ups_disabled if s != name]
-            states = profile.get("tool_states") or {}
-            profile["tool_states"] = {
-                k: v for k, v in states.items() if not k.startswith(prefix)
+        for mp in self.config.mcp_profiles:
+            mp.upstreams = [s for s in mp.upstreams if s != name]
+            mp.tool_states = {
+                k: v for k, v in (mp.tool_states or {}).items() if not k.startswith(prefix)
             }
+            if mp.skill_server == name:
+                mp.skill_server = ""
 
     def rebuild_direct_tools(self) -> None:
         self.direct_tools.clear()
@@ -1032,13 +1038,6 @@ from webapp import build_web_app, WEB_UI  # noqa: F401
 
 async def main():
     from config import load; config = load()
-    # Fail-closed: mcp_token generieren wenn nicht gesetzt ODER ein
-    # bekannter Platzhalter/zu kurz ist (nicht loggen — Secrets-Leak).
-    # load() generiert bereits; hier zusätzlich für direkt erzeugte Configs.
-    if is_placeholder_token(config.mcp_token):
-        config.mcp_token = secrets.token_urlsafe(32)
-        from config import save; save(config)
-        log.info("generated mcp_token (stored in config.json)")
     
     # Bootstrap: users.json erstellen wenn nicht vorhanden.
     # Zufälliges Einmalpasswort, EINMAL ins Log (ausdrückliche Ausnahme
@@ -1190,7 +1189,7 @@ async def main():
                 return await self._deny(send)
 
             # 2. Auth: Bearer-Header ODER Token im Pfad (/mcp/<token>)
-            # Prüft gegen Main-Token UND Profil-Tokens
+            # Prüft gegen Profil-Tokens (Schritt 9: kein Main-Token-Fallback)
             hdrs = dict(scope.get('headers', []))
             auth = hdrs.get(b'authorization', b'').decode('utf-8', 'replace')
             bearer = auth[7:].encode() if auth.startswith('Bearer ') else b''
@@ -1200,18 +1199,13 @@ async def main():
             # Token ermitteln (Bearer oder Pfad)
             token = bearer.decode('utf-8', 'replace') if bearer else path_token.decode('utf-8', 'replace')
             
-            # Gegen Main-Token und Profil-Tokens prüfen
-            main_token = gateway.config.mcp_token.encode()
+            # Gegen Profil-Tokens prüfen (Schritt 9: kein globaler
+            # Main-Token-Fallback, kein anonymer Zugriff).
             is_valid = False
             if token:
-                # Main-Token?
-                if hmac.compare_digest(token.encode(), main_token):
+                profile = gateway.profile_for_token(token)
+                if profile is not None:
                     is_valid = True
-                # Profil-Token?
-                else:
-                    profile = gateway.profile_for_token(token)
-                    if profile is not None:
-                        is_valid = True
             
             if not is_valid:
                 # Fehlgeschlagene MCP-Auth loggen (Audit, kind=security, mit

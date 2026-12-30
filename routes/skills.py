@@ -5,6 +5,9 @@ api_skills(), api_skill_detail(), api_skill_file().
 Die doppelte /api/skills-Registrierung (api_skills_list @813, api_skills
 @1816) wird in der Reihenfolge erhalten (FastAPI nimmt die erste).
 Shared-State bleibt lazy über das gateway-Modul aufgelöst.
+
+Phase 2: Interner Skill-Server (protected), rekursive Discovery,
+Profil-basierte Skill-Permissions.
 """
 from __future__ import annotations
 
@@ -16,6 +19,9 @@ import skills_agent
 from routes.common import _audit, require_admin_or_403
 
 router = APIRouter()
+
+# Interner Skill-Server: protected, nicht löschbar/umbenennbar/deaktivierbar
+INTERNAL_SKILL_SERVER = "internal-skills"
 
 
 @router.get("/api/skills")
@@ -40,6 +46,9 @@ async def api_skills_list(request: Request):
 @router.delete("/api/skills/{name}")
 async def api_skill_delete(request: Request, name: str):
     require_admin_or_403(request)
+    # Phase 2: Interner Skill-Server ist protected
+    if name == INTERNAL_SKILL_SERVER:
+        raise HTTPException(409, {"error": "Der interne Skill-Server kann nicht gelöscht werden."})
     skills = skills_agent.discover_skills()
     s = skills.get(name)
     if not s:
@@ -79,4 +88,11 @@ async def api_skill_file(request: Request, name: str, fname: str):
     s = skills.get(name)
     if not s or fname not in s.files:  # Whitelist -> kein Path Traversal
         raise HTTPException(404, "Datei nicht gefunden.")
-    return {"name": fname, "content": (s.path / fname).read_text(encoding="utf-8")[:12000]}
+    # Sicheren Pfad aufgelöst: muss innerhalb des Skill-Verzeichnisses sein
+    target = (s.path / fname).resolve()
+    if not skills_agent._is_safe_path(target, s.path):
+        raise HTTPException(404, "Datei nicht gefunden.")
+    # Symlink-Prüfung
+    if target.is_symlink():
+        raise HTTPException(404, "Datei nicht gefunden.")
+    return {"name": fname, "content": target.read_text(encoding="utf-8")[:12000]}

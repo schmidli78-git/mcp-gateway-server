@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import patch, MagicMock
 
 from gateway import Gateway, Upstream, _ACTIVE_SESSIONS
-from config import GatewayConfig, UpstreamConfig
+from config import GatewayConfig, UpstreamConfig, MCPProfile
 
 
 def test_tool_allowed_exposed_name_patterns():
@@ -24,10 +24,12 @@ def test_tool_allowed_exposed_name_patterns():
     gw.upstreams["testupstream"] = Upstream(config=cfg.upstreams[0], status="connected")
     
     # Profil mit deny-Muster gegen exponierten Namen
-    profile = {
-        "deny": ["testupstream_*"],
-        "allow": [],
-    }
+    # (Allowlist: testupstream + other freigegeben)
+    profile = MCPProfile(
+        name="p1",
+        deny=["testupstream_*"],
+        upstreams=["testupstream", "other"],
+    )
     
     # Exponierter Name mit Präfix — muss blockiert werden
     exposed = "testupstream_mytool"
@@ -47,11 +49,13 @@ def test_tool_allowed_direct_vs_search():
     cfg = GatewayConfig()
     gw = Gateway(cfg)
     
-    profile = {
-        "tool_states": {
+    profile = MCPProfile(
+        name="p1",
+        tool_states={
             "testupstream:mytool": "search",
         },
-    }
+        upstreams=["testupstream"],
+    )
     
     # direct=True: search-Tool blockiert
     assert not gw.tool_allowed(profile, "mytool", "testupstream", tool_name="mytool", direct=True)
@@ -63,7 +67,7 @@ def test_tool_allowed_direct_vs_search():
 def test_mcp_auth_failed_audit():
     """Phase 3.3: Fehlgeschlagene MCP-Auth wird geloggt."""
     cfg = GatewayConfig()
-    cfg.mcp_token = "valid-token"
+    # Schritt 10: globales mcp_token entfernt
     gw = Gateway(cfg)
     
     audit_file = Path("/tmp/test_audit_mcp.log")
@@ -72,8 +76,9 @@ def test_mcp_auth_failed_audit():
         gw._audit_handler = None
         
         # Gültiger Token — kein Audit-Eintrag
+        # (Schritt 9: Main-Token ist kein Profil — profile_for_token gibt None)
         profile = gw.profile_for_token("valid-token")
-        assert profile is None  # Main-Token
+        assert profile is None
         
         # Ungültiger Token — Audit-Eintrag
         profile = gw.profile_for_token("invalid-token")
@@ -108,7 +113,7 @@ def test_transaktionale_settings_mutation(tmp_path):
     }))
     
     cfg = GatewayConfig()
-    cfg.mcp_token = "original-token"
+    # Schritt 10: globales mcp_token entfernt
     cfg.keepalive_interval = 30.0
     cfg.upstreams = []
     gw = Gateway(cfg)

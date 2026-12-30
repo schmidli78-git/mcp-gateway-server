@@ -322,7 +322,12 @@ class TestOverrideApplication:
 
     def test_on_list_tools_does_not_change_cached_schema(self):
         """on_list_tools mit und ohne Override: danach dasselbe Original."""
+        from config import MCPProfile
         gw = Gateway(GatewayConfig())
+        # Schritt 9: on_list_tools prüft Berechtigungen gegen das Profil des
+        # Tokens — ein Profil mit srv1-Freigabe wird gesetzt.
+        mp = MCPProfile(name="test", token="tok-test", upstreams=["srv1"])
+        gw.config.mcp_profiles = [mp]
         tool = _make_tool("t1", "Orig", {"p": {"type": "string", "description": "orig"}})
         _setup_upstream(gw, "srv1", [tool])
         import mcp_server
@@ -333,14 +338,19 @@ class TestOverrideApplication:
         entry = server._request_handlers.get('tools/list')
         assert entry is not None
         handler = entry.handler
-        # Ohne Override
+        # Ohne Override (Profil-Kontext setzen, damit Berechtigungen greifen)
+        from mcp_context import _MCP_TOKEN
+        tok_var = _MCP_TOKEN.set("tok-test")
         result1 = asyncio.run(handler(None, mcp.types.ListToolsRequest()))
+        _MCP_TOKEN.reset(tok_var)
         desc1 = {t.name: t.description for t in result1.tools}
         schema1 = {t.name: (t.input_schema or t.inputSchema) for t in result1.tools}
         # Override setzen
         skills_agent.init_db()
         skills_agent.set_tool_override("srv1", "t1", "Neu", {"p": "Neu p"})
+        tok_var = _MCP_TOKEN.set("tok-test")
         result2 = asyncio.run(handler(None, mcp.types.ListToolsRequest()))
+        _MCP_TOKEN.reset(tok_var)
         desc2 = {t.name: t.description for t in result2.tools}
         schema2 = {t.name: (t.input_schema or t.inputSchema) for t in result2.tools}
         assert desc2["t1"] == "[srv1] Neu"
@@ -353,18 +363,25 @@ class TestOverrideApplication:
 
     def test_db_error_does_not_break_tool_list(self):
         """Ein DB-Fehler laesst die Tool-Liste nicht ausfallen."""
+        from config import MCPProfile
         gw = Gateway(GatewayConfig())
+        # Schritt 9: Profil-Token für Berechtigungsprüfung
+        mp = MCPProfile(name="test", token="tok-test", upstreams=["srv1"])
+        gw.config.mcp_profiles = [mp]
         tool = _make_tool("t1", "Orig", {})
         _setup_upstream(gw, "srv1", [tool])
         import mcp_server
         import mcp.types
+        from mcp_context import _MCP_TOKEN
         server = asyncio.run(mcp_server.build_mcp_server(gw))
         entry = server._request_handlers.get('tools/list')
         assert entry is not None
         handler = entry.handler
         # load_all_overrides wirft eine Exception
+        tok_var = _MCP_TOKEN.set("tok-test")
         with patch("skills_agent.load_all_overrides", side_effect=RuntimeError("DB kaputt")):
             result = asyncio.run(handler(None, mcp.types.ListToolsRequest()))
+        _MCP_TOKEN.reset(tok_var)
         names = [t.name for t in result.tools]
         assert "t1" in names
         desc = next(t.description for t in result.tools if t.name == "t1")
@@ -461,7 +478,7 @@ def test_no_unescaped_data_attributes_in_overrides_code():
     """Overrides-Code: keine unmaskierten ${...} in data-upstream/data-tool.
 
     Nach der Modularisierung (C2) liegt der Overrides-Code in
-    static/js/nav-profile-*.js; die Liste nutzt textContent statt
+    static/js/mcp-profile-*.js; die Liste nutzt textContent statt
     data-Attribute, daher gibt es keine dataset-Zugriffe mehr."""
     import re
     # Kein data-upstream="${...}" oder data-tool="${...}" in innerHTML-Templates

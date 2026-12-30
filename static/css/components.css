@@ -1,9 +1,9 @@
 /* --------------------------------------------------------------------------
    Nav-Profile: klappbare Gruppen (analog zum Server-Baum)
    -------------------------------------------------------------------------- */
-.nav-profile-group { margin-bottom: 0.2rem; }
+.mcp-profile-group { margin-bottom: 0.2rem; }
 /* Nav-Profile-Untermanue: keine eigenen Aufzaehlungen (axe: listitem) */
-#nav-profiles-container.nav-sublist {
+#mcp-profiles-container.nav-sublist {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -14,7 +14,7 @@
   padding: 0.4rem 0.6rem;
 }
 /* Mehr Abstand zwischen '+'-Icon (Profil anlegen) und erstem Profil */
-#add-nav-profile-btn {
+#add-mcp-profile-btn {
   margin-bottom: 0.6rem;
 }
 /* Untergeordnete Profileintraege: Icon + Text in der Primary-Farbe
@@ -25,7 +25,7 @@
   color: var(--primary);
 }
 /* Edit/Delete-Icons im Top-Header (Tab-Reihe) der Profilseite */
-.nav-profile-actions {
+.mcp-profile-actions {
   display: flex;
   gap: 0.2rem;
   margin-left: auto;
@@ -175,13 +175,13 @@
 }
 
 /* Icon-Auswahl im Profil-Modal (Anlegen/Bearbeiten) */
-.navp-icon-picker {
+.mcpp-icon-picker {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
   margin-bottom: 0.8rem;
 }
-.navp-icon-opt {
+.mcpp-icon-opt {
   width: 40px;
   height: 40px;
   display: inline-flex;
@@ -194,13 +194,13 @@
   cursor: pointer;
   padding: 0;
 }
-.navp-icon-opt:hover { background: var(--nav-active-bg); }
-.navp-icon-opt.selected {
+.mcpp-icon-opt:hover { background: var(--nav-active-bg); }
+.mcpp-icon-opt.selected {
   border-color: var(--primary);
   background: var(--nav-active-bg);
   color: var(--primary);
 }
-.navp-icon-opt .icon { width: 20px; height: 20px; }
+.mcpp-icon-opt .icon { width: 20px; height: 20px; }
 /* Beschriftungen für Radiogruppe (Icon) und Checkbox-Gruppe
    (Tool-Server) im Profil-Modal — wie ein label, aber ohne
    for-Bezug (Gruppe statt Einzelfeld). */
@@ -212,21 +212,21 @@
 }
 
 /* Verbindungs-Sektion im Nav-Profil-Modal (Token + URL) */
-.navp-connection {
+.mcpp-connection {
   margin: 0.5rem 0;
   padding: 0.6rem;
   background: var(--field);
   border-radius: 6px;
 }
-.navp-token-row,
-.navp-url-row {
+.mcpp-token-row,
+.mcpp-url-row {
   display: flex;
   align-items: center;
   gap: 0.3rem;
   margin-bottom: 0.4rem;
 }
-.navp-token-row code,
-.navp-url-row code {
+.mcpp-token-row code,
+.mcpp-url-row code {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -247,8 +247,8 @@
 }
 
 /* Nav-Profil-Seiten: Subpages wie system-subpage */
-.nav-profile-subpage { display: none; }
-.nav-profile-subpage.active { display: block; }
+.mcp-profile-subpage { display: none; }
+.mcp-profile-subpage.active { display: block; }
 
 /* Schließen-Button im Drawer (nur mobil sichtbar).
    Spezifischer als .icon-btn, damit display:none gewinnt. */

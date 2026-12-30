@@ -131,15 +131,15 @@ function initHomeSteps() {
         const sub = goto.split(':')[1];
         activateTab('settings');
         activateSystemSubpage(sub);
-      } else if (goto === 'navprofile') {
+      } else if (goto === 'mcpprofile') {
         // Nav-Profil-Gruppe aufklappen + erstes Profil öffnen (oder anlegen)
-        _expandedNavProfile = _navProfiles[0]?.name || 'x';
-        renderNavProfiles();
-        if (_navProfiles.length) {
-          _activeNavProfile = _navProfiles[0].name;
-          activateTab('navprofile:' + _navProfiles[0].name);
+        _expandedMcpProfile = _mcpProfiles[0]?.name || 'x';
+        renderMcpProfiles();
+        if (_mcpProfiles.length) {
+          _activeMcpProfile = _mcpProfiles[0].name;
+          activateTab('mcpprofile:' + _mcpProfiles[0].name);
         } else {
-          showNavProfileModal(null);
+          showMcpProfileModal(null);
         }
       }
     });
@@ -176,7 +176,7 @@ function updateHomeStepStatus() {
   // Skill Server: ein Upstream, dessen Name 'skill' enthält
   const skillOk = (_allUpstreams || []).some(u => (u.name || '').toLowerCase().includes('skill'));
   set('skill', skillOk);
-  const profileOk = (_navProfiles || []).length > 0;
+  const profileOk = (_mcpProfiles || []).length > 0;
   set('profile', profileOk);
   // AI Assistent
   const supportOk = !!(currentUser && _agentValues && _agentValues.support_enabled);
@@ -186,7 +186,7 @@ function updateHomeStepStatus() {
   const llmOk = (_llmProfiles || []).length > 0;
   set('llm', llmOk);
   // Systemprompt im Profil: mind. ein Profil mit nicht-leerem Systemprompt
-  const syspromptOk = (_navProfiles || []).some(p => (p.system_prompt || '').trim().length > 0);
+  const syspromptOk = (_mcpProfiles || []).some(p => (p.system_prompt || '').trim().length > 0);
   set('sysprompt', syspromptOk);
   // Sequentielle Aktivierung: Gateway einrichten (server → profile)
   // Erster Eintrag immer klickbar, zweite erst wenn erster erledigt

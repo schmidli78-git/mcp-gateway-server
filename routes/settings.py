@@ -36,13 +36,12 @@ async def api_settings(request: Request):
     return {
         "host": gateway.config.host,
         "port": gateway.config.port,
-        "has_mcp_token": bool(gateway.config.mcp_token),
         "trust_proxy": gateway.config.trust_proxy,
         "trusted_proxies": gateway.config.trusted_proxies,
         "mcp_allowed_networks": gateway.config.mcp_allowed_networks,
         "has_metrics_token": bool(gateway.config.metrics_token),
         "keepalive_interval": gateway.config.keepalive_interval,
-        "profile_count": len(gateway.config.profiles),
+        "profile_count": len(gateway.config.mcp_profiles),
         "default_password_warning": default_password_warning,
         # stdio-Whitelist (A5)
         "stdio_allowed_commands": gateway.config.stdio_allowed_commands,
@@ -66,10 +65,8 @@ async def api_settings_update(request: Request):
     config_copy = {
         "trust_proxy": gateway.config.trust_proxy,
         "trusted_proxies": list(gateway.config.trusted_proxies),
-        "profiles": dict(gateway.config.profiles),
+        "mcp_profiles": [mp.to_dict() for mp in gateway.config.mcp_profiles],
         "mcp_allowed_networks": list(gateway.config.mcp_allowed_networks),
-        # mcp_token nur intern (config_copy) — wird NICHT zurückgegeben
-        "mcp_token": gateway.config.mcp_token,
         "keepalive_interval": gateway.config.keepalive_interval,
         "metrics_token": gateway.config.metrics_token,
         # stdio-Whitelist (A5)
@@ -85,17 +82,18 @@ async def api_settings_update(request: Request):
             raise HTTPException(400, "trust_proxy muss true oder false sein")
         config_copy["trust_proxy"] = body["trust_proxy"]
 
-    # Profile: Namen-Änderung (Token bleibt)
-    if "rename_profile" in body:
-        old = str(body["rename_profile"]["from"]).strip()
-        new = str(body["rename_profile"]["to"]).strip()
-        if old not in config_copy["profiles"]:
+    # Profile: Namen-Änderung (Token bleibt) — auf mcp_profiles
+    if "mcp_profile_rename" in body:
+        old = str(body["mcp_profile_rename"]["from"]).strip()
+        new = str(body["mcp_profile_rename"]["to"]).strip()
+        mp_old = next((x for x in gateway.config.mcp_profiles if x.name == old), None)
+        if mp_old is None:
             raise HTTPException(404, "profile not found")
         if not re.match(r"^[A-Za-z0-9_-]{1,64}$", new):
             raise HTTPException(400, "name must be 1-64 chars: letters, numbers, dash, underscore")
-        if new in config_copy["profiles"]:
+        if any(x.name == new for x in gateway.config.mcp_profiles):
             raise HTTPException(409, f"profile {new} already exists")
-        config_copy["profiles"][new] = config_copy["profiles"].pop(old)
+        mp_old.name = new
 
     # MCP-IP-Allowlist
     if "mcp_allowed_networks" in body:
@@ -118,13 +116,6 @@ async def api_settings_update(request: Request):
             except ValueError:
                 raise HTTPException(400, f"ungültige CIDR: '{n}'")
         config_copy["trusted_proxies"] = validated
-
-    # Token rotieren (nicht loggen — Secrets-Leak)
-    new_token = None
-    if body.get("regenerate_token"):
-        new_token = secrets.token_urlsafe(32)
-        config_copy["mcp_token"] = new_token
-        _gw().log.info("regenerated mcp_token (stored in config.json)")
 
     # Keepalive-Intervall (global, Sekunden)
     if "keepalive_interval" in body:
@@ -183,7 +174,7 @@ async def api_settings_update(request: Request):
     old_state = {
         "trust_proxy": gateway.config.trust_proxy,
         "trusted_proxies": list(gateway.config.trusted_proxies),
-        "profiles": dict(gateway.config.profiles),
+        "mcp_profiles": [mp.to_dict() for mp in gateway.config.mcp_profiles],
         "mcp_allowed_networks": list(gateway.config.mcp_allowed_networks),
         "keepalive_interval": gateway.config.keepalive_interval,
         "metrics_token": gateway.config.metrics_token,
@@ -193,7 +184,7 @@ async def api_settings_update(request: Request):
     new_state = {
         "trust_proxy": config_copy["trust_proxy"],
         "trusted_proxies": list(config_copy["trusted_proxies"]),
-        "profiles": dict(config_copy["profiles"]),
+        "mcp_profiles": list(config_copy["mcp_profiles"]),
         "mcp_allowed_networks": list(config_copy["mcp_allowed_networks"]),
         "keepalive_interval": config_copy["keepalive_interval"],
         "metrics_token": config_copy["metrics_token"],
@@ -202,9 +193,8 @@ async def api_settings_update(request: Request):
     }
     gateway.config.trust_proxy = config_copy["trust_proxy"]
     gateway.config.trusted_proxies = config_copy["trusted_proxies"]
-    gateway.config.profiles = config_copy["profiles"]
+    # mcp_profiles: nur für Audit-State (mcp_profile_rename wird direkt auf der Config angewendet)
     gateway.config.mcp_allowed_networks = config_copy["mcp_allowed_networks"]
-    gateway.config.mcp_token = config_copy["mcp_token"]
     gateway.config.keepalive_interval = config_copy["keepalive_interval"]
     gateway.config.metrics_token = config_copy["metrics_token"]
     gateway.config.stdio_allowed_commands = config_copy["stdio_allowed_commands"]
@@ -216,7 +206,4 @@ async def api_settings_update(request: Request):
 
     from config import save; save(gateway.config)
     _audit_for(gateway, "settings_update", "config", old_state, new_state)
-    result = {"ok": True}
-    if new_token:
-        result["new_token"] = new_token
-    return result
+    return {"ok": True}

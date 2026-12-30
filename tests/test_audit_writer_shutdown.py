@@ -7,7 +7,7 @@ import gateway
 
 def test_loop_closes_with_running_audit_writer():
     """Ein laufender Audit-Writer darf das Schliessen des Event-Loops nicht blockieren."""
-    gw = gateway.Gateway(config.GatewayConfig(mcp_token="x" * 40))
+    gw = gateway.Gateway(config.GatewayConfig())
 
     async def start_writer():
         gw._ensure_audit_writer()

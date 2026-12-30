@@ -55,20 +55,20 @@ async def api_agent_chat(request: Request):
     chat_profile = str(body.get("profile", "")).strip()
     chat_skill = str(body.get("skill", "")).strip()
     chat_tool = str(body.get("tool", "")).strip()
-    nav_profile_name = str(body.get("nav_profile", "")).strip()
+    mcp_profile_name = str(body.get("mcp_profile", "")).strip()
 
     cfg = agent_settings.get_settings()
     if not cfg.get("support_enabled", False):
         raise HTTPException(403, {"error": "Der Assistent ist deaktiviert."})
 
     # Modell pro Kontext aufloesen: im Profil-Kontext das
-    # chat_profile_id des Nav-Profils, sonst das globale
+    # chat_profile_id des MCP-Profils, sonst das globale
     # Standard-LLM-Profil (primary_profile_id) als Fallback.
     profile = None
-    if nav_profile_name:
-        np = next((x for x in gateway.config.nav_profiles if x.name == nav_profile_name), None)
-        if np and np.chat_profile_id is not None:
-            p = agent_settings.get_profile_internal(np.chat_profile_id)
+    if mcp_profile_name:
+        mp = next((x for x in gateway.config.mcp_profiles if x.name == mcp_profile_name), None)
+        if mp and mp.chat_profile_id is not None:
+            p = agent_settings.get_profile_internal(mp.chat_profile_id)
             if p and p["enabled"]:
                 profile = p
     if profile is None:
@@ -89,19 +89,23 @@ async def api_agent_chat(request: Request):
     # Limits aus dem (ggf. sekundären) Profil; Systemprompt aus den
     # globalen Einstellungen (support_system_prompt).
     mode_cfg = agent_settings.mode_config(profile, "support")
-    system_prompt = cfg.get("support_system_prompt") or skills_agent.system_prompt("support")
+    # Phase 2: MCP-Profil für Skill-Permission-Filterung ermitteln
+    _mp_for_skills = None
+    if mcp_profile_name:
+        _mp_for_skills = next((x for x in gateway.config.mcp_profiles if x.name == mcp_profile_name), None)
+    system_prompt = cfg.get("support_system_prompt") or skills_agent.system_prompt("support", profile=_mp_for_skills)
 
     # Wenn Profil gewaehlt: Systemprompt aus Profil verwenden.
-    # Nav-Profile (nav_profile) haben Vorrang vor App-Profilen.
-    _np = None
-    if nav_profile_name:
-        _np = next((x for x in gateway.config.nav_profiles if x.name == nav_profile_name), None)
-    if _np and getattr(_np, "system_prompt", ""):
-        system_prompt = _np.system_prompt
+    # MCPProfile (mcp_profile) haben Vorrang vor App-Profilen (chat_profile).
+    _mp = None
+    if mcp_profile_name:
+        _mp = next((x for x in gateway.config.mcp_profiles if x.name == mcp_profile_name), None)
+    if _mp and getattr(_mp, "system_prompt", ""):
+        system_prompt = _mp.system_prompt
     elif chat_profile:
-        p = gateway.config.profiles.get(chat_profile)
-        if p and p.get("system_prompt"):
-            system_prompt = p["system_prompt"]
+        p = next((x for x in gateway.config.mcp_profiles if x.name == chat_profile), None)
+        if p and p.system_prompt:
+            system_prompt = p.system_prompt
 
     # Nachrichten: Systemprompt + User-Nachricht
     messages = [
@@ -129,14 +133,14 @@ async def api_agent_chat(request: Request):
         # Nur das gewaehlte Tool oder Skill
         if chat_skill:
             # Skill-Tool vom Skill-Server des Profils.
-            # Nav-Profil (nav_profile) hat Vorrang vor App-Profil.
+            # MCPProfile (mcp_profile) hat Vorrang vor App-Profil (chat_profile).
             skill_server_name = ""
-            if _np and getattr(_np, "skill_server", ""):
-                skill_server_name = _np.skill_server
+            if _mp and getattr(_mp, "skill_server", ""):
+                skill_server_name = _mp.skill_server
             elif chat_profile:
-                p = gateway.config.profiles.get(chat_profile)
+                p = next((x for x in gateway.config.mcp_profiles if x.name == chat_profile), None)
                 if p:
-                    skill_server_name = p.get("skill_server") or ""
+                    skill_server_name = p.skill_server or ""
             if skill_server_name:
                 up = gateway.upstreams.get(skill_server_name)
                 if up:
@@ -145,10 +149,10 @@ async def api_agent_chat(request: Request):
                             tools.append(_chat_tool_dict(t))
                             break
         if chat_tool:
-            # Tool aus dem Profil. Nav-Profil (Allowlist) hat
-            # Vorrang vor App-Profil (Disable-Liste).
-            if _np:
-                allowed = set(_np.upstreams or [])
+            # Tool aus dem Profil. MCPProfile (Allowlist) hat
+            # Vorrang vor App-Profil (chat_profile).
+            if _mp:
+                allowed = set(_mp.upstreams or [])
                 for up_name, up in gateway.upstreams.items():
                     if up_name not in allowed:
                         continue
@@ -157,33 +161,38 @@ async def api_agent_chat(request: Request):
                             tools.append(_chat_tool_dict(t))
                             break
             elif chat_profile:
-                p = gateway.config.profiles.get(chat_profile)
+                p = next((x for x in gateway.config.mcp_profiles if x.name == chat_profile), None)
                 if p:
-                    # Tools des Profils durchsuchen
+                    # Tools des Profils durchsuchen (Allowlist)
+                    allowed = set(p.upstreams or [])
                     for up_name, up in gateway.upstreams.items():
+                        if up_name not in allowed:
+                            continue
                         for t in up.tools:
-                            if t.name == chat_tool and up_name not in p.get("upstreams_disabled", []):
+                            if t.name == chat_tool:
                                 tools.append(_chat_tool_dict(t))
                                 break
     else:
         # Alle Skills-Tools (lokal)
         tools = skills_agent.tool_defs("support")
         # Alle Tools des Profils (wenn Profil gewaehlt).
-        # Nav-Profil (Allowlist) hat Vorrang vor App-Profil.
-        if _np:
-            allowed = set(_np.upstreams or [])
+        # MCPProfile (Allowlist) hat Vorrang vor App-Profil (chat_profile).
+        if _mp:
+            allowed = set(_mp.upstreams or [])
             for up_name, up in gateway.upstreams.items():
                 if up_name not in allowed:
                     continue
                 for t in up.tools:
                     tools.append(_chat_tool_dict(t))
         elif chat_profile:
-            p = gateway.config.profiles.get(chat_profile)
+            p = next((x for x in gateway.config.mcp_profiles if x.name == chat_profile), None)
             if p:
+                allowed = set(p.upstreams or [])
                 for up_name, up in gateway.upstreams.items():
-                    if up_name not in p.get("upstreams_disabled", []):
-                        for t in up.tools:
-                            tools.append(_chat_tool_dict(t))
+                    if up_name not in allowed:
+                        continue
+                    for t in up.tools:
+                        tools.append(_chat_tool_dict(t))
 
     # Sampling-Parameter aus dem Profil
     sampling = agent_settings.sampling(profile)
@@ -201,8 +210,10 @@ async def api_agent_chat(request: Request):
         t0 = time.time()
         error = None
         # app und gateway serverseitig uebergeben (nicht per Prompt)
+        # Phase 2: Profil für Skill-Permission-Filterung übergeben
         result = skills_agent.run_internal("support", name, args,
-                                           app=_app, gateway=gateway)
+                                           app=_app, gateway=gateway,
+                                           profile=_mp_for_skills)
         if result is None:
             result = f"Error: tool '{name}' not found"
             error = "tool not found"

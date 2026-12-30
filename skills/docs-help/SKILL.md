@@ -25,7 +25,7 @@ Dieser Skill hilft, Fragen zur Bedienung und zur API anhand der Dokumentation
 4. **Antwort:** Antworte NUR aus den Ergebnissen der Werkzeuge. Nenne die
    Quelle: bei der Dokumentation die Dokument-ID/Abschnitt (z. B.
    `profiles#was-ein-profil-ist`), bei der API Methode und Pfad
-   (z. B. `POST /api/profiles`).
+   (z. B. `POST /api/mcp-profiles`).
 
 5. **Nichts gefunden:** Wenn `search_docs` 0 Treffer liefert, sage
    "Dazu steht nichts in der Dokumentation". Nenne, was du gefunden hast

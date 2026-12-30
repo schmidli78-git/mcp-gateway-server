@@ -24,6 +24,12 @@ MAX_PARAM_OVERRIDES = 50
 MAX_PARAM_KEY = 100
 MAX_PARAM_VALUE = 1000
 
+# Sicherheitsgrenzen fuer Skill-Discovery (Phase 2)
+MAX_SKILL_DEPTH = 5          # Maximale Verzeichnis-Tiefe unter SKILLS_DIR
+MAX_SKILL_FILES = 100        # Maximale Anzahl Dateien pro Skill
+MAX_SKILL_FILE_SIZE = 1024 * 1024  # Maximale Dateigröße (1 MB)
+MAX_SKILL_DIRS = 50          # Maximale Anzahl Verzeichnisse pro Skill
+
 
 class OverrideValidationError(ValueError):
     """Ungueltige Override-Werte (API gibt 422 zurueck)."""
@@ -46,6 +52,20 @@ class Skill:
     path: Path
     version: str = "0"
     files: list[str] = field(default_factory=list)
+    # Provenance-Felder (Phase 2 — Vorbereitung, noch nicht aktiv)
+    source: str = ""           # Quelle (z.B. "local", "import:mcp-server")
+    origin_server: str = ""    # Ursprünglicher MCP-Server
+    imported_at: float = 0.0   # Import-Zeitstempel (0.0 = nie importiert)
+    checksum: str = ""         # SHA-256 des SKILL.md-Inhalts
+    internal_id: str = ""      # Interne Skill-ID (für Provenance-Tracking)
+
+    def compute_checksum(self) -> str:
+        """SHA-256 des SKILL.md-Inhalts (für Provenance)."""
+        skill_md = self.path / "SKILL.md"
+        if not skill_md.exists():
+            return ""
+        content = skill_md.read_bytes()
+        return hashlib.sha256(content).hexdigest()
 
 
 def _parse_frontmatter(text: str) -> tuple[dict, str]:
@@ -60,30 +80,290 @@ def _parse_frontmatter(text: str) -> tuple[dict, str]:
     return meta, m.group(2)
 
 
+def _is_safe_path(path: Path, base: Path) -> bool:
+    """Prüft, ob ein Pfad innerhalb der Basis ist (kein Path Traversal)."""
+    try:
+        resolved = path.resolve()
+        base_resolved = base.resolve()
+        return resolved.is_relative_to(base_resolved)
+    except (ValueError, OSError):
+        return False
+
+
+def _collect_skill_files(skill_dir: Path, base: Path) -> list[str]:
+    """Sammelt alle Dateien eines Skills rekursiv (mit Sicherheitsgrenzen).
+
+    - Symlinks werden abgelehnt
+    - Pfad-Traversal wird verhindert
+    - Max. Tiefe, Anzahl Dateien und Dateigröße werden überschritten
+    """
+    files = []
+    dir_count = 0
+    file_count = 0
+
+    def _walk(d: Path, depth: int):
+        nonlocal dir_count, file_count
+        if depth > MAX_SKILL_DEPTH:
+            return
+        if dir_count >= MAX_SKILL_DIRS:
+            return
+
+        try:
+            entries = sorted(d.iterdir())
+        except OSError:
+            return
+
+        for entry in entries:
+            if file_count >= MAX_SKILL_FILES:
+                return
+
+            # Symlinks ablehnen
+            if entry.is_symlink():
+                continue
+
+            # Pfad-Traversal prüfen
+            if not _is_safe_path(entry, base):
+                continue
+
+            if entry.is_dir():
+                dir_count += 1
+                _walk(entry, depth + 1)
+            elif entry.is_file():
+                # Dateigröße prüfen
+                try:
+                    size = entry.stat().st_size
+                    if size > MAX_SKILL_FILE_SIZE:
+                        continue
+                except OSError:
+                    continue
+                file_count += 1
+                # Relativer Pfad zum Skill-Verzeichnis
+                rel = entry.relative_to(skill_dir)
+                files.append(str(rel))
+
+    _walk(skill_dir, 0)
+    return files
+
+
 def discover_skills() -> dict[str, Skill]:
-    """Wird bei jedem Chat-Start aufgerufen -> Skill-Aenderungen sofort aktiv."""
+    """Wird bei jedem Chat-Start aufgerufen -> Skill-Aenderungen sofort aktiv.
+
+    Phase 2: Rekursive Discovery mit Sicherheitsgrenzen.
+    - Flache Skills (skills/*/SKILL.md) werden weiterhin unterstützt
+    - Verschachtelte Skills (skills/*/subdir/SKILL.md) werden erkannt
+    - Symlinks werden abgelehnt
+    - Pfad-Traversal wird verhindert
+    """
     skills = {}
-    for md in sorted(SKILLS_DIR.glob("*/SKILL.md")):
-        meta, _ = _parse_frontmatter(md.read_text(encoding="utf-8"))
+    if not SKILLS_DIR.exists():
+        return skills
+
+    # Rekursive Suche nach SKILL.md
+    for md in sorted(SKILLS_DIR.rglob("SKILL.md")):
+        # Sicherheitsgrenzen: Tiefe prüfen
+        try:
+            rel = md.relative_to(SKILLS_DIR)
+            depth = len(rel.parts) - 1  # -1 für SKILL.md selbst
+            if depth > MAX_SKILL_DEPTH:
+                continue
+        except ValueError:
+            continue
+
+        # Symlink-Prüfung
+        if md.is_symlink():
+            continue
+
+        # Pfad-Traversal prüfen
+        if not _is_safe_path(md, SKILLS_DIR):
+            continue
+
+        # Dateigröße prüfen
+        try:
+            size = md.stat().st_size
+            if size > MAX_SKILL_FILE_SIZE:
+                continue
+        except OSError:
+            continue
+
+        try:
+            meta, _ = _parse_frontmatter(md.read_text(encoding="utf-8"))
+        except OSError:
+            continue
+
         name = meta.get("name") or md.parent.name
+        # Bei Namenskonflikt: erster gewinnt (sortierte Reihenfolge)
+        if name in skills:
+            continue
+
+        # Dateien rekursiv sammeln
+        files = _collect_skill_files(md.parent, SKILLS_DIR)
+
+        # Checksumme berechnen
+        checksum = hashlib.sha256(md.read_bytes()).hexdigest()
+
         skills[name] = Skill(
             name=name,
             description=meta.get("description", ""),
             modes={m.strip() for m in meta.get("modes", "support").split(",")},
             path=md.parent,
             version=meta.get("version", "0"),
-            files=[p.name for p in md.parent.iterdir() if p.name != "SKILL.md" and p.is_file()],
+            files=files,
+            checksum=checksum,
+            internal_id=f"skill:{name}",
         )
     return skills
 
 
-def skills_for_mode(mode: str) -> dict[str, Skill]:
-    return {n: s for n, s in discover_skills().items() if mode in s.modes}
+# --------------------------------------------------------------------------
+# SEP-2640 Skills Extension: Entry-Building und URI-Konvention
+# --------------------------------------------------------------------------
+
+SKILL_URI_SCHEME = "skill://"
+SEP2640_MAX_RESOURCES_PER_SKILL = 512
+SEP2640_MAX_TOTAL_SIZE = 16 * 1024 * 1024  # 16 MiB
 
 
-def skill_index_prompt(mode: str) -> str:
-    """Kurzer Index fuer den Systemprompt: nur name + description."""
-    skills = skills_for_mode(mode)
+def parse_frontmatter_verbatim(text: str) -> dict:
+    """YAML-Frontmatter als JSON-Objekt parsen (SEP-2640: verbatim).
+
+    Versucht yaml.safe_load für korrektes YAML-Parsing.
+    Fallback: einfacher Zeilen-Parser.
+    """
+    m = re.match(r"^---\s*\n(.*?)\n---\s*\n?(.*)$", text, re.S)
+    if not m:
+        return {}
+    try:
+        import yaml
+        data = yaml.safe_load(m.group(1))
+        if isinstance(data, dict):
+            return data
+    except Exception:
+        pass
+    # Fallback: einfacher Zeilen-Parser
+    meta = {}
+    for line in m.group(1).splitlines():
+        if ":" in line:
+            k, v = line.split(":", 1)
+            meta[k.strip()] = v.strip()
+    return meta
+
+
+def skill_uri(skill_dir: Path, rel_path: str, base: Path = None) -> str:
+    """skill:// URI für eine Datei innerhalb eines Skills.
+
+    rel_path ist der relative Pfad innerhalb des Skill-Verzeichnisses.
+    base ist das SKILLS_DIR (Default: globales SKILLS_DIR).
+    """
+    if base is None:
+        base = SKILLS_DIR
+    try:
+        rel = skill_dir.relative_to(base)
+    except ValueError:
+        rel = Path(skill_dir.name)
+    path = str(rel / rel_path).replace("\\", "/")
+    return f"{SKILL_URI_SCHEME}{path}"
+
+
+def build_skill_entry(skill: Skill, base: Path = None) -> dict | None:
+    """SEP-2640-konformen Skill-Eintrag bauen.
+
+    Gibt None zurück, wenn Limits überschritten werden
+    (>512 Resources oder >16 MiB Gesamtgröße).
+    """
+    if base is None:
+        base = SKILLS_DIR
+    # Frontmatter verbatim parsen
+    skill_md = skill.path / "SKILL.md"
+    if not skill_md.exists():
+        return None
+    try:
+        text = skill_md.read_text(encoding="utf-8")
+    except OSError:
+        return None
+    frontmatter = parse_frontmatter_verbatim(text)
+
+    # URI der SKILL.md
+    uri = skill_uri(skill.path, "SKILL.md", base)
+
+    # Ressourcen-Manifest: alle Dateien mit uri, digest, size
+    resources = []
+    total_size = 0
+    for rel in skill.files:
+        fpath = skill.path / rel
+        if not _is_safe_path(fpath, base):
+            continue
+        if fpath.is_symlink():
+            continue
+        try:
+            data = fpath.read_bytes()
+        except OSError:
+            continue
+        size = len(data)
+        digest = "sha256:" + hashlib.sha256(data).hexdigest()
+        resources.append({
+            "uri": skill_uri(skill.path, rel, base),
+            "digest": digest,
+            "size": size,
+        })
+        total_size += size
+        if len(resources) > SEP2640_MAX_RESOURCES_PER_SKILL:
+            return None
+        if total_size > SEP2640_MAX_TOTAL_SIZE:
+            return None
+
+    # SKILL.md muss im Manifest sein (falls nicht schon in files)
+    skill_md_uri = skill_uri(skill.path, "SKILL.md", base)
+    if not any(r["uri"] == skill_md_uri for r in resources):
+        try:
+            data = skill_md.read_bytes()
+            resources.insert(0, {
+                "uri": skill_md_uri,
+                "digest": "sha256:" + hashlib.sha256(data).hexdigest(),
+                "size": len(data),
+            })
+        except OSError:
+            return None
+
+    return {
+        "uri": uri,
+        "frontmatter": frontmatter,
+        "resources": resources,
+    }
+
+
+def skill_allowed(profile, skill_name: str) -> bool:
+    """Prüft, ob ein Skill für ein MCP-Profil erlaubt ist (Phase 2).
+
+    - profile=None: alles erlaubt (kein Profil-Kontext, z.B. Admin-UI)
+    - skill_states leer: alles erlaubt (Default: alle Skills aktiv)
+    - skill_states[skill_name] == "disabled": Skill ist deaktiviert
+    - skill_states[skill_name] == "enabled": Skill ist aktiv
+    - Sonst: alles erlaubt (kein Eintrag = Default aktiv)
+
+    Wichtig: Skill-Permissions sind getrennt von Tool-Permissions.
+    """
+    if profile is None:
+        return True
+    states = getattr(profile, "skill_states", None) or {}
+    state = states.get(skill_name, "enabled")
+    return state != "disabled"
+
+
+def skills_for_mode(mode: str, profile=None) -> dict[str, Skill]:
+    """Skills für einen Modus, optional gefiltert nach Profil-Berechtigung."""
+    all_skills = discover_skills()
+    if profile is None:
+        return {n: s for n, s in all_skills.items() if mode in s.modes}
+    return {n: s for n, s in all_skills.items()
+            if mode in s.modes and skill_allowed(profile, n)}
+
+
+def skill_index_prompt(mode: str, profile=None) -> str:
+    """Kurzer Index fuer den Systemprompt: nur name + description.
+
+    Phase 2: Optional Profil-Filter (skill_states).
+    """
+    skills = skills_for_mode(mode, profile=profile)
     if not skills:
         return ""
     lines = [f"- {s.name}: {s.description}" for s in skills.values()]
@@ -300,8 +580,8 @@ def tool_defs(mode: str) -> list[dict]:
     return [INTERNAL_TOOLS[n] for n in sorted(cfg["internal"])]
 
 
-def system_prompt(mode: str) -> str:
-    prompt = MODES[mode]["system"] + skill_index_prompt(mode)
+def system_prompt(mode: str, profile=None) -> str:
+    prompt = MODES[mode]["system"] + skill_index_prompt(mode, profile=profile)
     # docs_index_prompt nur fuer support-Modus (Doku-Suche)
     if mode == "support":
         import docs_agent
@@ -414,10 +694,11 @@ def cleanup_old_logs() -> None:
 
 
 def run_internal(mode: str, name: str, args: dict,
-                 app=None, gateway=None) -> str | None:
+                 app=None, gateway=None, profile=None) -> str | None:
     """Gibt None zurueck, wenn es kein internes Tool ist (dann /tools nutzen).
 
     app und gateway werden serverseitig uebergeben (nicht per Prompt).
+    Phase 2: profile-Parameter fuer Skill-Permission-Filterung.
     """
     if name not in INTERNAL_TOOLS:
         return None
@@ -425,18 +706,38 @@ def run_internal(mode: str, name: str, args: dict,
         return f"Error: tool '{name}' is not available in mode '{mode}'."
     try:
         if name == "load_skill":
-            s = skills_for_mode(mode).get(args.get("name", ""))
+            skill_name = args.get("name", "")
+            # Phase 2: Profil-Berechtigung prüfen
+            if not skill_allowed(profile, skill_name):
+                return f"Error: skill '{skill_name}' is not available for this profile."
+            s = skills_for_mode(mode, profile=profile).get(skill_name)
             if not s:
-                raise KeyError(f"Unknown skill '{args.get('name', '')}'. Available: {', '.join(skills_for_mode(mode))}")
+                available = ', '.join(skills_for_mode(mode, profile=profile))
+                raise KeyError(f"Unknown skill '{skill_name}'. Available: {available}")
             _, body = _parse_frontmatter((s.path / "SKILL.md").read_text(encoding="utf-8"))
             extra = f"\n\n[Zusatzdateien: {', '.join(s.files)}]" if s.files else ""
             return body[:MAX_SKILL_CHARS] + extra
 
         if name == "read_skill_file":
-            s = skills_for_mode(mode).get(args.get("name", ""))
-            if not s or args.get("file") not in s.files:  # Whitelist -> kein Path Traversal
+            skill_name = args.get("name", "")
+            # Phase 2: Profil-Berechtigung prüfen
+            if not skill_allowed(profile, skill_name):
+                return f"Error: skill '{skill_name}' is not available for this profile."
+            s = skills_for_mode(mode, profile=profile).get(skill_name)
+            if not s:
+                return "Error: unknown skill."
+            file_arg = args.get("file", "")
+            # Whitelist: nur Dateien, die in der Discovery-Sammlung sind
+            if file_arg not in s.files:
                 return "Error: unknown skill or file."
-            return (s.path / args["file"]).read_text(encoding="utf-8")[:MAX_SKILL_CHARS]
+            # Sicheren Pfad aufgelöst: muss innerhalb des Skill-Verzeichnisses sein
+            target = (s.path / file_arg).resolve()
+            if not _is_safe_path(target, s.path):
+                return "Error: path traversal detected."
+            # Symlink-Prüfung
+            if target.is_symlink():
+                return "Error: symlinks are not allowed."
+            return target.read_text(encoding="utf-8")[:MAX_SKILL_CHARS]
 
         if name == "search_docs":
             import docs_agent

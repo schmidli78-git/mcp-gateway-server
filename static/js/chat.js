@@ -231,7 +231,7 @@ async function sendChatMessage() {
     if (_chatConfig.skill) body.skill = _chatConfig.skill;
     if (_chatConfig.tool) body.tool = _chatConfig.tool;
     // Nav-Profil-Kontext: Modell des Profils verwenden (chat_profile_id)
-    if (_activeNavProfile) body.nav_profile = _activeNavProfile;
+    if (_activeMcpProfile) body.mcp_profile = _activeMcpProfile;
     
     const res = await api('/api/agent/chat', {
       method: 'POST', body: JSON.stringify(body),

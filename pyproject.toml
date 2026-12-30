@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mcp-gateway-server"
-version = "0.1.4"
+version = "0.1.5"
 description = "Streamable-HTTP MCP Gateway: bündelt MCP-Upstreams (stdio und HTTP), stellt sie über einen gemeinsamen MCP-Endpunkt und eine Web-UI bereit."
 readme = "README.md"
 requires-python = ">=3.12"

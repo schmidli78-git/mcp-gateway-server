@@ -89,7 +89,7 @@ def test_must_change_password_blocks_other_endpoints(tmp_path):
                     headers={"Origin": "http://testserver"})
 
         # Gesperrte Endpunkte -> 403
-        for path in ("/api/settings", "/api/profiles", "/api/stats",
+        for path in ("/api/settings", "/api/mcp-profiles", "/api/stats",
                      "/api/upstreams"):
             assert client.get(path).status_code == 403, path
 
@@ -174,7 +174,6 @@ def test_xff_ignored_without_trusted_proxies(tmp_path):
     import gateway as gw_module
 
     cfg = GatewayConfig()
-    cfg.mcp_token = "x" * 32
     cfg.mcp_allowed_networks = ["10.0.0.0/8"]
     cfg.trust_proxy = True
     cfg.trusted_proxies = []  # leer -> XFF wird ignoriert
@@ -309,8 +308,8 @@ def test_empty_config_starts(tmp_path):
         cfg = load()
     assert cfg.host == "0.0.0.0"
     assert cfg.port == 8765
-    # Token wurde generiert (nicht leer, nicht Platzhalter)
-    assert not is_placeholder_token(cfg.mcp_token)
+    # metrics_token wurde generiert (nicht leer, nicht Platzhalter)
+    assert not is_placeholder_token(cfg.metrics_token)
 
 
 def test_broken_config_file_quarantined(tmp_path):
@@ -366,28 +365,34 @@ def test_placeholder_tokens_rejected():
 
 
 def test_config_load_regenerates_placeholder_token(tmp_path):
-    """config.json mit Platzhalter-Token -> neu generiert, nicht geloggt."""
+    """config.json mit Platzhalter-Token -> neu generiert, nicht geloggt.
+
+    (Schritt 10: globales mcp_token entfernt — metrics_token wird generiert.)
+    """
     cfg_file = tmp_path / "config.json"
-    cfg_file.write_text(json.dumps({"mcp_token": "original-token"}))
+    cfg_file.write_text(json.dumps({"metrics_token": "original-token"}))
     with patch("config.CONFIG_PATH", cfg_file):
         from config import load
         cfg = load()
-    assert not is_placeholder_token(cfg.mcp_token)
-    assert cfg.mcp_token != "original-token"
-    assert len(cfg.mcp_token) >= 24
+    assert not is_placeholder_token(cfg.metrics_token)
+    assert cfg.metrics_token != "original-token"
+    assert len(cfg.metrics_token) >= 24
 
 
 def test_packed_config_has_no_mcp_token(tmp_path):
     """Die gepackte config.json (config.py-Daten) enthält kein mcp_token-Feld
-    für die Distribution — save() schreibt es nur in die Laufzeit-Datei."""
+    für die Distribution — save() schreibt es nur in die Laufzeit-Datei.
+
+    (Schritt 10: globales mcp_token entfernt — metrics_token wird persistiert.)
+    """
     from config import GatewayConfig, save
     cfg = GatewayConfig()
-    cfg.mcp_token = "y" * 32
+    cfg.metrics_token = "y" * 32
     with patch("config.CONFIG_PATH", tmp_path / "config.json"):
         save(cfg)
     # Laufzeit-Datei enthält das Token (persistiert über Neustarts)
     data = json.loads((tmp_path / "config.json").read_text())
-    assert data["mcp_token"] == "y" * 32
+    assert data["metrics_token"] == "y" * 32
 
 
 # ---------------------------------------------------------------------------

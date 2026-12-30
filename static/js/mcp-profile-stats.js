@@ -2,13 +2,13 @@
 // Nav-Profile Statistik: Statistik-Seite pro Profil + ECharts (C2-Modularisierung von app.js — reine Code-Verschiebung).
 // =========================================================================
 // Statistik-Seite pro Nav-Profil rendern
-function renderNavProfileStats(name) {
+function renderMcpProfileStats(name) {
   const stats = statsData;
-  const np = _navProfileByName(name);
+  const np = _mcpProfileByName(name);
   if (!stats || !np) return;
   // Nur Daten der Upstreams des Profils (wie frueher)
   const byTool = (stats.by_tool || []).filter(r => np.upstreams.includes(r.upstream));
-  const cards = document.getElementById('navstats-cards-' + name);
+  const cards = document.getElementById('mcpstats-cards-' + name);
   if (cards) {
     let calls = 0, errors = 0;
     byTool.forEach(r => { calls += r.calls || 0; errors += r.errors || 0; });
@@ -16,9 +16,9 @@ function renderNavProfileStats(name) {
   }
   const n = statsTableLimit();
   const setN = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
-  setN(`navstats-top-n-most-${name}`, n);
-  setN(`navstats-top-n-errors-${name}`, n);
-  setN(`navstats-bottom-n-${name}`, n);
+  setN(`mcpstats-top-n-most-${name}`, n);
+  setN(`mcpstats-top-n-errors-${name}`, n);
+  setN(`mcpstats-bottom-n-${name}`, n);
   // Tabellen: Top N Tools, Top N Fehler, Bottom N, letzte Calls
   const fillTable = (id, rows) => {
     const tbody = document.querySelector(`#${id} tbody`);
@@ -30,11 +30,11 @@ function renderNavProfileStats(name) {
       tbody.appendChild(tr);
     });
   };
-  fillTable(`navstats-top-tools-${name}`, byTool.slice(0, n));
-  fillTable(`navstats-top-errors-${name}`, [...byTool].sort((a, b) => b.errors - a.errors).slice(0, n));
-  fillTable(`navstats-bottom-tools-${name}`, [...byTool].sort((a, b) => a.calls - b.calls).slice(0, n));
+  fillTable(`mcpstats-top-tools-${name}`, byTool.slice(0, n));
+  fillTable(`mcpstats-top-errors-${name}`, [...byTool].sort((a, b) => b.errors - a.errors).slice(0, n));
+  fillTable(`mcpstats-bottom-tools-${name}`, [...byTool].sort((a, b) => a.calls - b.calls).slice(0, n));
   // Letzte Calls (neueste zuerst, Zeit statt Calls)
-  const lastTbody = document.querySelector(`#navstats-last-used-${name} tbody`);
+  const lastTbody = document.querySelector(`#mcpstats-last-used-${name} tbody`);
   if (lastTbody) {
     lastTbody.innerHTML = '';
     const recent = [...byTool].sort((a, b) => (b.last_used || 0) - (a.last_used || 0)).slice(0, n);
@@ -49,10 +49,10 @@ function renderNavProfileStats(name) {
   const toolStates = stats.tool_states || {};
   const searchRows = byTool.filter(r => (toolStates[`${r.upstream}:${r.tool}`] || 'active') === 'search_only');
   const directRows = byTool.filter(r => (toolStates[`${r.upstream}:${r.tool}`] || 'active') === 'active');
-  fillTable(`navstats-search-tools-${name}`, searchRows.slice(0, n));
-  fillTable(`navstats-direct-tools-${name}`, directRows.slice(0, n));
+  fillTable(`mcpstats-search-tools-${name}`, searchRows.slice(0, n));
+  fillTable(`mcpstats-direct-tools-${name}`, directRows.slice(0, n));
   // Nutzung pro Appstream (Balken mit Segmenten)
-  const bars = document.getElementById('navstats-bars-' + name);
+  const bars = document.getElementById('mcpstats-bars-' + name);
   if (bars) {
     bars.innerHTML = '';
     const usage = {};
@@ -114,18 +114,18 @@ function renderNavProfileStats(name) {
     });
     if (Object.keys(filtered).length) hourData[hour] = filtered;
   });
-  drawNavProfileChart(`navstats-day-chart-${name}`, dayData, 'day');
-  drawNavProfileChart(`navstats-hour-chart-${name}`, hourData, 'hour');
+  drawMcpProfileChart(`mcpstats-day-chart-${name}`, dayData, 'day');
+  drawMcpProfileChart(`mcpstats-hour-chart-${name}`, hourData, 'hour');
 }
 
 // ECharts pro Profil-Statistik-Subpage (je ein Chart pro Container)
 const _navProfileCharts = {};
-function drawNavProfileChart(containerId, data, kind) {
+function drawMcpProfileChart(containerId, data, kind) {
   const container = document.getElementById(containerId);
   if (!container) return;
   // Chart initialisieren, wenn noch nicht vorhanden ODER der gespeicherte
   // Chart an ein VERWORFENES Element gebunden ist (Subpage wurde neu
-  // gerendert — renderNavProfilePages ersetzt die Container). Ein
+  // gerendert — renderMcpProfilePages ersetzt die Container). Ein
   // alter Chart auf einem detached Element rendert nichts.
   const stored = _navProfileCharts[containerId];
   const stale = !stored || stored._dom !== container;

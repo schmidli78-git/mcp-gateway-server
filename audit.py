@@ -479,6 +479,9 @@ def _write_audit_entry(gateway: "Gateway", action: str, target: str, old=None, n
             # String übergeben): kein Feldname vorhanden. Ein als Token
             # erkennbarer Wert (lang, kein Leerzeichen, kein Pfad/Name) wird
             # maskiert; Namen und Pfade bleiben sichtbar.
+            # Phase 2: Interner Skill-Server-Name ist kein Secret
+            if v == "internal-skills":
+                return v
             if len(v) > 10 and ' ' not in v and not v.startswith('/'):
                 return '***'
             return v

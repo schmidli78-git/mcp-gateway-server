@@ -87,7 +87,7 @@ async function loadStats() {
     }
     const profileSelect = document.getElementById('stats-profile-select');
     if (profileSelect) renderProfileSelect();
-    _renderAllNavProfileStats();
+    _renderAllMcpProfileStats();
   } catch (e) { console.error('stats failed:', e); }
 }
 

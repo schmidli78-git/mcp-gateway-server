@@ -6,10 +6,10 @@ Installationsverzeichnis; in der Produktion unter
 `MCP_GATEWAY_CONFIG`).
 
 **Das Repository enthält keine fertige `config.json`** — nur die neutrale
-Vorlage `examples/config.example.json`. Tokens (`mcp_token`,
-`metrics_token`) werden beim ersten Start automatisch generiert und in
-der Runtime-`config.json` persistiert. Eine vorhandene `config.json`
-wird niemals durch eine Initialisierung überschrieben.
+Vorlage `examples/config.example.json`. Tokens (`metrics_token`) werden
+beim ersten Start automatisch generiert und in der Runtime-`config.json`
+persistiert. Eine vorhandene `config.json` wird niemals durch eine
+Initialisierung überschrieben.
 
 ## Beispiel (examples/config.example.json)
 
@@ -26,8 +26,7 @@ wird niemals durch eine Initialisierung überschrieben.
   "metrics_token": "",
   "keepalive_interval": 30.0,
   "tool_call_timeout": 60.0,
-  "profiles": {},
-  "nav_profiles": [],
+  "mcp_profiles": [],
   "upstreams": []
 }
 ```
@@ -38,7 +37,6 @@ wird niemals durch eine Initialisierung überschrieben.
 |------|-----|---------|-----------|
 | `host` | string | `0.0.0.0` | Listen-Adresse |
 | `port` | int | `8765` | Listen-Port |
-| `mcp_token` | string | *(generiert)* | Bearer-Token für `/mcp`. Leer, Platzhalter (`original-token`, `changeme`) oder < 24 Zeichen → neu generiert |
 | `trust_proxy` | bool | `false` | `X-Forwarded-For/-Host` auswerten |
 | `trusted_proxies` | list | `[]` | CIDR-Netze, deren XFF/XFH vertraut wird (nur wenn `trust_proxy=true`) |
 | `mcp_allowed_networks` | list | `[]` | IP-Allowlist für `/mcp` |
@@ -48,51 +46,45 @@ wird niemals durch eine Initialisierung überschrieben.
 | `metrics_token` | string | *(generiert)* | Bearer-Token für `/metrics` |
 | `keepalive_interval` | float | `30.0` | Sekunden zwischen Upstream-Keepalives |
 | `tool_call_timeout` | float | `60.0` | Sekunden-Timeout für Tool-Aufrufe |
-| `profiles` | object | `{}` | Zugriffskontroll-Profile (siehe unten) |
-| `nav_profiles` | list | `[]` | Navigations-/LLM-Profile (siehe unten) |
+| `mcp_profiles` | list | `[]` | MCP-Profile (siehe unten) |
 | `upstreams` | list | `[]` | MCP-Upstreams (siehe unten) |
 
-## Profile (`profiles`)
+## MCP-Profile (`mcp_profiles`)
 
-Jedes Profil steuert den Zugriff auf Tools:
+Jedes MCP-Profil steuert den Zugriff auf Tools und die Authentifizierung:
 
 ```json
-"profiles": {
-  "smart-home": {
-    "description": "Smart Home Profil",
-    "deny_all": false,
+"mcp_profiles": [
+  {
+    "name": "Default",
+    "description": "Standardprofil",
+    "upstreams": ["skills", "tvbox"],
     "allow": [],
     "deny": [],
-    "token": "<eigenes Profil-Token>",
+    "deny_all": false,
+    "tool_states": {},
+    "icon": "i-star",
     "system_prompt": "Du bist der Support-Assistent ...",
     "skill_server": "skills",
-    "upstreams_disabled": [],
-    "tool_states": {}
-  }
-}
-```
-
-- `deny_all: true` sperrt alle Tools (explizite `allow`-Einträge
-  bleiben wirksam).
-- `allow`/`deny` matchen Tool-Namen (mit optionalem Upstream-Prefix).
-- `token` ist der Bearer-Token für dieses Profil.
-
-## Nav-Profile (`nav_profiles`)
-
-```json
-"nav_profiles": [
-  {
-    "name": "home",
-    "upstreams": ["skills", "tvbox"],
     "chat_profile_id": 1,
-    "analysis_profile_id": 2
+    "analysis_profile_id": 2,
+    "token": "<eigenes Profil-Token>",
+    "is_default": true
   }
 ]
 ```
 
-`chat_profile_id`/`analysis_profile_id` verweisen auf LLM-Profile in
-`agent_settings.db` (dort auch API-Keys, verschlüsselbar via
-`AGENT_SECRET_KEY`).
+- `upstreams` ist eine Allowlist: nur diese Upstreams sind freigegeben.
+- `deny_all: true` sperrt alle Tools (explizite `allow`-Einträge
+  bleiben wirksam).
+- `allow`/`deny` matchen Tool-Namen (mit optionalem Upstream-Prefix).
+- `tool_states`: `"upstream:tool"` → `active|search|disabled`.
+- `token` ist der Bearer-Token für dieses Profil (`/mcp/<token>`).
+- `chat_profile_id`/`analysis_profile_id` verweisen auf LLM-Profile in
+  `agent_settings.db` (dort auch API-Keys, verschlüsselbar via
+  `AGENT_SECRET_KEY`).
+- `is_default: true` markiert das Default-Profil (nicht umbenennbar/
+  löschbar, wird beim ersten Start automatisch angelegt).
 
 ## Upstreams (`upstreams`)
 
@@ -131,8 +123,8 @@ als `*.broken` gesichert und mit Default-Werten weitergestartet.
 
 ## Secrets
 
-- `mcp_token`, `metrics_token`, Profil-Tokens und Upstream-Tokens
-  gehören in die **Runtime-`config.json`**, nie in die Git-Vorlage.
+- `metrics_token`, MCP-Profil-Tokens und Upstream-Tokens gehören in die
+  **Runtime-`config.json`**, nie in die Git-Vorlage.
 - LLM-API-Keys liegen in `agent_settings.db` (verschlüsselbar via
   `AGENT_SECRET_KEY`), nicht in `config.json`.
 - Alle Laufzeitdateien sollten mit `0600` angelegt sein.

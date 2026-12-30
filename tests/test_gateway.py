@@ -340,9 +340,22 @@ def test_prometheus_format(tmp_path):
 # ---------------------------------------------------------------------------
 
 def _gw_with_profile(profile_def: dict) -> Gateway:
-    # Profil braucht einen "token"-Key, damit profile_for_token ihn findet
+    # Profil braucht einen "token"-Key, damit profile_for_token ihn findet.
+    # Neue Semantik (Schritt 4): upstreams ist die Allowlist und hat Vorrang.
+    # Standard: alle Upstreams des Tests freigegeben, wenn keine eigene
+    # Allowlist gesetzt ist.
     profile_def = {"token": "tok-family", **profile_def}
-    cfg = GatewayConfig(mcp_token="main-token", profiles={"tok-family": profile_def})
+    from config import MCPProfile, UpstreamConfig
+    mp = MCPProfile.from_dict(profile_def)
+    # Wenn keine Allowlist gesetzt: alle bekannten Test-Upstreams freigegeben
+    if not mp.upstreams:
+        mp.upstreams = ["tvbox", "music", "srv", "assist", "other", "upstream",
+                        "upstream-a", "blocked-upstream", "other-upstream", "test-upstream"]
+    cfg = GatewayConfig(mcp_profiles=[mp])
+    cfg.upstreams = [
+        UpstreamConfig(name=n, transport="stdio", command="python3", args=["-c", "pass"])
+        for n in mp.upstreams
+    ]
     gw = Gateway(cfg)
     return gw
 
@@ -352,7 +365,7 @@ def test_profile_for_token():
     assert gw.profile_for_token("main-token") is None  # Main-Token = kein Profil
     prof = gw.profile_for_token("tok-family")
     assert prof is not None
-    assert prof["allow"] == ["echo"]
+    assert prof.allow == ["echo"]  # MCPProfile-Feld statt Dict-Key
     assert gw.profile_for_token("unknown") is None
 
 
@@ -360,8 +373,8 @@ def test_tool_allowed_deny():
     gw = _gw_with_profile({"deny": ["*delete*"]})
     assert gw.tool_allowed(gw.profile_for_token("tok-family"), "tvbox_delete_timer", "tvbox") is False
     assert gw.tool_allowed(gw.profile_for_token("tok-family"), "music_play", "music") is True
-    # Ohne Profil: alles erlaubt
-    assert gw.tool_allowed(None, "tvbox_delete_timer", "tvbox") is True
+    # Ohne Profil: alles abgelehnt (Schritt 9: kein anonymer Zugriff)
+    assert gw.tool_allowed(None, "tvbox_delete_timer", "tvbox") is False
 
 
 def test_tool_allowed_allow_list():
@@ -380,9 +393,23 @@ def test_tool_allowed_deny_all():
 
 
 def test_profile_upstream_disabled():
-    gw = _gw_with_profile({"upstreams_disabled": ["srv"]})
+    # Neue Semantik: upstreams ist eine Allowlist.
+    # Upstreams außerhalb der Allowlist sind deaktiviert.
+    # Wir brauchen Upstreams in der Config, damit der Adapter funktionieren kann.
+    from config import UpstreamConfig
+    cfg = GatewayConfig()
+    cfg.upstreams = [
+        UpstreamConfig(name="srv", transport="stdio", command="python3", args=["-c", "pass"]),
+        UpstreamConfig(name="other", transport="stdio", command="python3", args=["-c", "pass"]),
+    ]
+    from config import MCPProfile
+    mp = MCPProfile(name="test", token="tok-family", upstreams=["other"])
+    cfg.mcp_profiles = [mp]
+    gw = Gateway(cfg)
     prof = gw.profile_for_token("tok-family")
+    # srv ist nicht in der Allowlist -> disabled
     assert gw.tool_allowed(prof, "echo", "srv") is False
+    # other ist in der Allowlist -> erlaubt
     assert gw.tool_allowed(prof, "echo", "other") is True
 
 
@@ -414,37 +441,40 @@ def test_profile_api_wizard_fields(tmp_path):
     with TestClient(app) as client:
         client.post("/login", data={"username": "admin", "password": "changeme"},
                     headers={"Origin": "http://testserver"})
-        # Wizard-Felder speichern
-        resp = client.post("/api/profiles", json={
+        # Wizard-Felder speichern (neue API /api/mcp-profiles, Schritt 6;
+        # upstreams_disabled -> upstreams-Allowlist)
+        resp = client.post("/api/mcp-profiles", json={
             "name": "wiz", "deny_all": False,
-            "upstreams_disabled": ["srv"],
+            "upstreams": [],
             "tool_states": {"srv:echo": "disabled"},
         }, headers={"Origin": "http://testserver"})
         assert resp.status_code == 200
         # all_tools + upstreams in der Liste
-        resp = client.get("/api/profiles")
+        resp = client.get("/api/mcp-profiles")
         data = resp.json()
         assert data["upstreams"] == ["srv"]
         assert any(t["name"] == "echo" for t in data["all_tools"])
-        # ungültiger tool_states-Wert -> 400
-        resp = client.put("/api/profiles/wiz", json={
+        # ungültiger tool_states-Wert -> 422
+        resp = client.put("/api/mcp-profiles/wiz", json={
             "tool_states": {"srv:echo": "bogus"},
         }, headers={"Origin": "http://testserver"})
-        assert resp.status_code == 400
-        # ungültiger key -> 400
-        resp = client.put("/api/profiles/wiz", json={
+        assert resp.status_code == 422
+        # ungültiger key -> 422
+        resp = client.put("/api/mcp-profiles/wiz", json={
             "tool_states": {"echo": "active"},
         }, headers={"Origin": "http://testserver"})
-        assert resp.status_code == 400
+        assert resp.status_code == 422
 
 
 def test_profile_api_crud(tmp_path):
     cfg = GatewayConfig()
+    # Vorbedingung (aus Nav-Profil-Anlage): mindestens ein Upstream.
+    cfg.upstreams = [UpstreamConfig(name="srv", transport="stdio", command="python3", args=["-c", "pass"])]
     gw = Gateway(cfg)
     app = build_web_app(gw)
     with TestClient(app) as client:
         # Ohne Login: 401
-        assert client.get("/api/profiles").status_code == 401
+        assert client.get("/api/mcp-profiles").status_code == 401
         # Login (CSRF: Origin-Header muss zum Host passen).
         # TestClient folgt dem 303-Redirect automatisch -> 200 = Login ok.
         resp = client.post("/login", data={"username": "admin", "password": "changeme"},
@@ -452,7 +482,7 @@ def test_profile_api_crud(tmp_path):
         assert resp.status_code == 200
         assert "gw_session" in client.cookies
         # Profil anlegen (CSRF: Origin-Header nötig)
-        resp = client.post("/api/profiles", json={
+        resp = client.post("/api/mcp-profiles", json={
             "name": "family", "description": "Familie",
             "deny_all": True, "allow": ["assist_*"], "deny": [],
         }, headers={"Origin": "http://testserver"})
@@ -460,19 +490,19 @@ def test_profile_api_crud(tmp_path):
         token = resp.json()["token"]
         assert token
         # Listen
-        resp = client.get("/api/profiles")
+        resp = client.get("/api/mcp-profiles")
         data = resp.json()
         assert any(p["name"] == "family" for p in data["profiles"])
         # Bearbeiten
-        resp = client.put("/api/profiles/family", json={
+        resp = client.put("/api/mcp-profiles/family", json={
             "description": "Familie v2", "deny_all": False,
             "allow": ["assist_*"], "deny": ["*delete*"],
         }, headers={"Origin": "http://testserver"})
         assert resp.status_code == 200
         # Löschen
-        resp = client.delete("/api/profiles/family", headers={"Origin": "http://testserver"})
+        resp = client.delete("/api/mcp-profiles/family", headers={"Origin": "http://testserver"})
         assert resp.status_code == 200
-        resp = client.get("/api/profiles")
+        resp = client.get("/api/mcp-profiles")
         assert not any(p["name"] == "family" for p in resp.json()["profiles"])
 
 
@@ -483,14 +513,14 @@ def test_profile_validation(tmp_path):
     with TestClient(app) as client:
         client.post("/login", data={"username": "admin", "password": "changeme"},
                     headers={"Origin": "http://testserver"})
-        # deny_all ohne allow -> 400 (CSRF: Origin-Header nötig)
-        resp = client.post("/api/profiles", json={"name": "x", "deny_all": True, "allow": []},
+        # deny_all ohne allow -> 422 (CSRF: Origin-Header nötig)
+        resp = client.post("/api/mcp-profiles", json={"name": "x", "deny_all": True, "allow": []},
                            headers={"Origin": "http://testserver"})
-        assert resp.status_code == 400
-        # ungültiger Name -> 400
-        resp = client.post("/api/profiles", json={"name": "bad name!", "allow": ["a"]},
+        assert resp.status_code == 422
+        # ungültiger Name -> 422
+        resp = client.post("/api/mcp-profiles", json={"name": "bad name!", "allow": ["a"]},
                            headers={"Origin": "http://testserver"})
-        assert resp.status_code == 400
+        assert resp.status_code == 422
 
 
 # ---------------------------------------------------------------------------
@@ -586,12 +616,14 @@ def test_upstream_rename(tmp_path):
         UpstreamConfig(name="old_srv", transport="streamable_http", url="http://x/mcp", enabled=False),
         UpstreamConfig(name="other", transport="streamable_http", url="http://y/mcp", enabled=False),
     ]
-    cfg.profiles = {
-        "tok1": {
-            "upstreams_disabled": ["old_srv", "other"],
-            "tool_states": {"old_srv:foo": "disabled", "other:baz": "active"},
-        }
-    }
+    from config import MCPProfile
+    cfg.mcp_profiles = [
+        MCPProfile(
+            name="tok1",
+            upstreams=["old_srv", "other"],  # Allowlist
+            tool_states={"old_srv:foo": "disabled", "other:baz": "active"},
+        )
+    ]
     gw = Gateway(cfg)
     app = build_web_app(gw)
     with patch("gateway.TOOL_STATE_PATH", tool_state), \
@@ -610,10 +642,11 @@ def test_upstream_rename(tmp_path):
     state = json.loads(tool_state.read_text())
     assert "old_srv" not in state
     assert state["new_srv"] == {"disabled_tools": ["foo"], "search_tools": ["bar"]}
-    # Profil-Referenzen mitgezogen
-    prof = cfg.profiles["tok1"]
-    assert prof["upstreams_disabled"] == ["new_srv", "other"]
-    assert prof["tool_states"] == {"new_srv:foo": "disabled", "other:baz": "active"}
+    # Profil-Referenzen mitgezogen (Allowlist + tool_states)
+    # Phase 2: Interner Skill-Server ist immer in der Allowlist
+    prof = cfg.mcp_profiles[0]
+    assert prof.upstreams == ["new_srv", "other", "internal-skills"]
+    assert prof.tool_states == {"new_srv:foo": "disabled", "other:baz": "active"}
 
 
 def test_upstream_rename_validation(tmp_path):
@@ -673,18 +706,22 @@ def test_tool_naming_conflict_suffix():
 def test_tool_allowed_pattern_matching():
     """tool_allowed mit various patterns (exact, glob, upstream:tool)."""
     from gateway import Gateway, GatewayConfig
+    from config import MCPProfile
     
     cfg = GatewayConfig()
+    cfg.upstreams = [
+        UpstreamConfig(name="test-upstream", transport="stdio", command="python3", args=["-c", "pass"]),
+        UpstreamConfig(name="other-upstream", transport="stdio", command="python3", args=["-c", "pass"]),
+        UpstreamConfig(name="upstream", transport="stdio", command="python3", args=["-c", "pass"]),
+    ]
     gw = Gateway(cfg)
     
-    # Profil mit allow-Liste
-    profile = {
-        "allow": ["test-upstream:*", "specific_tool"],
-        "deny": [],
-        "deny_all": False,
-        "tool_states": {},
-        "upstreams_disabled": []
-    }
+    # Profil mit allow-Liste (Allowlist: alle drei Upstreams freigegeben)
+    profile = MCPProfile(
+        name="p1",
+        allow=["test-upstream:*", "specific_tool"],
+        upstreams=["test-upstream", "other-upstream", "upstream"],
+    )
     
     # Exact match
     assert gw.tool_allowed(profile, "specific_tool", "test-upstream", tool_name="specific_tool")
@@ -696,13 +733,12 @@ def test_tool_allowed_pattern_matching():
     assert not gw.tool_allowed(profile, "other_tool", "other-upstream", tool_name="other_tool")
     
     # deny_all=True, nur allow-Liste zählt
-    profile_deny_all = {
-        "allow": ["allowed_tool"],
-        "deny": [],
-        "deny_all": True,
-        "tool_states": {},
-        "upstreams_disabled": []
-    }
+    profile_deny_all = MCPProfile(
+        name="p2",
+        allow=["allowed_tool"],
+        deny_all=True,
+        upstreams=["test-upstream", "other-upstream", "upstream"],
+    )
     assert gw.tool_allowed(profile_deny_all, "allowed_tool", "upstream", tool_name="allowed_tool")
     assert not gw.tool_allowed(profile_deny_all, "not_allowed", "upstream", tool_name="not_allowed")
 
@@ -710,17 +746,20 @@ def test_tool_allowed_pattern_matching():
 def test_tool_allowed_deny_patterns():
     """tool_allowed mit deny patterns (glob, exact)."""
     from gateway import Gateway, GatewayConfig
+    from config import MCPProfile
     
     cfg = GatewayConfig()
+    cfg.upstreams = [
+        UpstreamConfig(name="upstream", transport="stdio", command="python3", args=["-c", "pass"]),
+        UpstreamConfig(name="upstream-a", transport="stdio", command="python3", args=["-c", "pass"]),
+    ]
     gw = Gateway(cfg)
     
-    profile = {
-        "allow": [],
-        "deny": ["blocked_tool", "upstream-*:secret_*"],
-        "deny_all": False,
-        "tool_states": {},
-        "upstreams_disabled": []
-    }
+    profile = MCPProfile(
+        name="p1",
+        deny=["blocked_tool", "upstream-*:secret_*"],
+        upstreams=["upstream", "upstream-a"],
+    )
     
     # Exact deny
     assert not gw.tool_allowed(profile, "blocked_tool", "upstream", tool_name="blocked_tool")
@@ -735,21 +774,23 @@ def test_tool_allowed_deny_patterns():
 def test_tool_allowed_tool_states():
     """tool_allowed mit tool_states (disabled, search, active)."""
     from gateway import Gateway, GatewayConfig
+    from config import MCPProfile
     
     cfg = GatewayConfig()
+    cfg.upstreams = [
+        UpstreamConfig(name="upstream", transport="stdio", command="python3", args=["-c", "pass"]),
+    ]
     gw = Gateway(cfg)
     
-    profile = {
-        "allow": [],
-        "deny": [],
-        "deny_all": False,
-        "tool_states": {
+    profile = MCPProfile(
+        name="p1",
+        tool_states={
             "upstream:tool1": "disabled",
             "upstream:tool2": "search",
             "upstream:tool3": "active"
         },
-        "upstreams_disabled": []
-    }
+        upstreams=["upstream"],
+    )
     
     # disabled -> nicht erlaubt
     assert not gw.tool_allowed(profile, "tool1", "upstream", tool_name="tool1")
@@ -767,20 +808,20 @@ def test_tool_allowed_upstreams_disabled():
     from gateway import Gateway, GatewayConfig
     
     cfg = GatewayConfig()
+    cfg.upstreams = [
+        UpstreamConfig(name="blocked-upstream", transport="stdio", command="python3", args=["-c", "pass"]),
+        UpstreamConfig(name="other-upstream", transport="stdio", command="python3", args=["-c", "pass"]),
+    ]
     gw = Gateway(cfg)
     
-    profile = {
-        "allow": [],
-        "deny": [],
-        "deny_all": False,
-        "tool_states": {},
-        "upstreams_disabled": ["blocked-upstream"]
-    }
+    # Allowlist: nur other-upstream freigegeben (neue Semantik)
+    from config import MCPProfile
+    profile = MCPProfile(name="p1", upstreams=["other-upstream"])
     
-    # Upstream deaktiviert -> nicht erlaubt
+    # Upstream nicht in Allowlist -> nicht erlaubt
     assert not gw.tool_allowed(profile, "tool", "blocked-upstream", tool_name="tool")
     
-    # Anderer Upstream -> erlaubt
+    # Anderer Upstream (in Allowlist) -> erlaubt
     assert gw.tool_allowed(profile, "tool", "other-upstream", tool_name="tool")
 
 
@@ -967,13 +1008,16 @@ class TestBootstrapTokenGeneration:
     """Point 2: Verify token generation and persistence on first start."""
 
     def test_token_generated_and_persisted(self, tmp_path, monkeypatch):
-        """Token should be generated and persisted to config.json on first start."""
+        """metrics_token should be generated and persisted on first start.
+
+        (Schritt 10: das globale mcp_token wurde entfernt — nur noch
+        metrics_token wird generiert.)
+        """
         import config
-        import secrets
         
-        # Create a config file with placeholder token
+        # Create a config file with placeholder metrics token
         config_file = tmp_path / "config.json"
-        config_file.write_text('{"mcp_token": "changeme"}')
+        config_file.write_text('{"metrics_token": "changeme"}')
         
         # Patch CONFIG_PATH
         monkeypatch.setattr(config, "CONFIG_PATH", config_file)
@@ -982,13 +1026,13 @@ class TestBootstrapTokenGeneration:
         cfg = config.load()
         
         # Verify token is not placeholder
-        assert not config.is_placeholder_token(cfg.mcp_token)
-        assert len(cfg.mcp_token) >= 24
+        assert not config.is_placeholder_token(cfg.metrics_token)
+        assert len(cfg.metrics_token) >= 24
         
         # Verify token was persisted
         saved_data = config_file.read_text()
         assert "changeme" not in saved_data
-        assert cfg.mcp_token in saved_data
+        assert cfg.metrics_token in saved_data
 
     def test_first_start_preserves_existing_config(self, tmp_path, monkeypatch):
         """Regression: Beim ersten Start ohne Token darf eine vorhandene
@@ -1009,10 +1053,8 @@ class TestBootstrapTokenGeneration:
             "audit_rate_limit_per_minute": 42,
             "keepalive_interval": 15.0,
             "tool_call_timeout": 120.0,
-            "profiles": {
-                "test-profile": {"deny_all": False, "allow": ["tvbox:switch_channel"]},
-            },
-            "nav_profiles": [
+            "mcp_profiles": [
+                {"name": "test-profile", "deny_all": False, "allow": ["tvbox:switch_channel"]},
                 {"name": "meins", "upstreams": ["dateisystem", "skills"]},
             ],
             "upstreams": [
@@ -1027,8 +1069,7 @@ class TestBootstrapTokenGeneration:
 
         cfg = config.load()
 
-        # Token wurde generiert (Beispielkonfiguration hat keins)
-        assert not config.is_placeholder_token(cfg.mcp_token)
+        # metrics_token wurde generiert (Beispielkonfiguration hat keins)
         assert not config.is_placeholder_token(cfg.metrics_token)
 
         # Alle vorhandenen Werte sind im geladenen Objekt erhalten
@@ -1041,10 +1082,13 @@ class TestBootstrapTokenGeneration:
         assert cfg.audit_rate_limit_per_minute == 42
         assert cfg.keepalive_interval == 15.0
         assert cfg.tool_call_timeout == 120.0
-        assert "test-profile" in cfg.profiles
-        assert len(cfg.nav_profiles) == 1
-        assert cfg.nav_profiles[0].name == "meins"
-        assert cfg.nav_profiles[0].upstreams == ["dateisystem", "skills"]
+        # Hinweis: config.load() fügt beim ersten Start ein Default-Profil
+        # hinzu (Schritt 7) — die 2 Profile aus der Datei + Default = 3.
+        assert len(cfg.mcp_profiles) == 3
+        by_name = {mp.name: mp for mp in cfg.mcp_profiles}
+        assert by_name["test-profile"].allow == ["tvbox:switch_channel"]
+        assert by_name["meins"].upstreams == ["dateisystem", "skills"]
+        assert by_name["Default"].is_default
         assert len(cfg.upstreams) == 2
         by_name = {u.name: u for u in cfg.upstreams}
         assert by_name["dateisystem"].url == "http://example:8010/mcp"
@@ -1062,14 +1106,16 @@ class TestBootstrapTokenGeneration:
         assert saved["audit_rate_limit_per_minute"] == 42
         assert saved["keepalive_interval"] == 15.0
         assert saved["tool_call_timeout"] == 120.0
-        assert "test-profile" in saved["profiles"]
-        assert saved["nav_profiles"][0]["name"] == "meins"
+        # Default-Profil (Schritt 7) ist an erster Position
+        saved_by_name = {mp["name"]: mp for mp in saved["mcp_profiles"]}
+        assert saved_by_name["Default"]["is_default"]
+        assert saved_by_name["test-profile"]["allow"] == ["tvbox:switch_channel"]
+        assert saved_by_name["meins"]["upstreams"] == ["dateisystem", "skills"]
         assert len(saved["upstreams"]) == 2
         saved_by_name = {u["name"]: u for u in saved["upstreams"]}
         assert saved_by_name["dateisystem"]["url"] == "http://example:8010/mcp"
         assert saved_by_name["dateisystem"]["enabled"] is False
         assert saved_by_name["skills"]["command"] == "/usr/bin/python3"
-        assert saved["mcp_token"] == cfg.mcp_token
         assert saved["metrics_token"] == cfg.metrics_token
 
     def test_metrics_token_generated(self, tmp_path, monkeypatch):
@@ -1077,8 +1123,9 @@ class TestBootstrapTokenGeneration:
         import config
         
         # Create a config file with empty metrics_token
+        # (Schritt 10: globales mcp_token entfernt)
         config_file = tmp_path / "config.json"
-        config_file.write_text('{"mcp_token": "valid-token-12345678901234567890"}')
+        config_file.write_text('{}')
         
         # Patch CONFIG_PATH
         monkeypatch.setattr(config, "CONFIG_PATH", config_file)
@@ -1117,7 +1164,6 @@ class TestFirstStartConfigProtection:
         config_file.write_text(json.dumps({
             "host": "10.0.0.5",
             "port": 8888,
-            "mcp_token": "existing-token-12345678901234567890",
             "metrics_token": "existing-metrics-1234567890123456789",
             "profiles": {"p": {"token": "pt"}},
             "upstreams": [{"name": "u", "transport": "streamable_http",
@@ -1128,16 +1174,15 @@ class TestFirstStartConfigProtection:
         cfg = config.load()
         assert cfg.host == "10.0.0.5"
         assert cfg.port == 8888
-        assert cfg.mcp_token == "existing-token-12345678901234567890"
+        # Schritt 10: globales mcp_token entfernt — nur metrics_token
         assert cfg.metrics_token == "existing-metrics-1234567890123456789"
 
         # Zweiter Start (Neustart): nichts ändert sich
         cfg2 = config.load()
-        assert cfg2.mcp_token == cfg.mcp_token
         assert cfg2.metrics_token == cfg.metrics_token
         assert cfg2.host == "10.0.0.5"
         saved = json.loads(config_file.read_text())
-        assert saved["mcp_token"] == "existing-token-12345678901234567890"
+        assert saved["metrics_token"] == "existing-metrics-1234567890123456789"
 
     def test_partial_config_missing_optional_values(self, tmp_path, monkeypatch):
         """Teilweise vorhandene Konfiguration: fehlende optionale Werte
@@ -1151,9 +1196,13 @@ class TestFirstStartConfigProtection:
         assert cfg.port == 9000
         assert cfg.host == "0.0.0.0"          # Default
         assert cfg.keepalive_interval == 30.0  # Default
-        assert cfg.profiles == {}
+        # Default-Profil (Schritt 7) wird beim ersten Start angelegt
+        assert len(cfg.mcp_profiles) == 1
+        assert cfg.mcp_profiles[0].name == "Default"
+        assert cfg.mcp_profiles[0].is_default
         assert cfg.upstreams == []
-        assert not config.is_placeholder_token(cfg.mcp_token)
+        # Schritt 10: globales mcp_token entfernt — metrics_token wird generiert
+        assert not config.is_placeholder_token(cfg.metrics_token)
 
     def test_empty_config_file_first_start(self, tmp_path, monkeypatch):
         """Leere config.json: Defaults + generierte Tokens, kein Absturz."""
@@ -1164,9 +1213,10 @@ class TestFirstStartConfigProtection:
 
         cfg = config.load()
         assert cfg.port == 8765
-        assert not config.is_placeholder_token(cfg.mcp_token)
+        # Schritt 10: globales mcp_token entfernt — metrics_token wird generiert
+        assert not config.is_placeholder_token(cfg.metrics_token)
         saved = json.loads(config_file.read_text())
-        assert saved["mcp_token"] == cfg.mcp_token
+        assert saved["metrics_token"] == cfg.metrics_token
 
     def test_broken_config_quarantined_not_overwritten_silently(self, tmp_path, monkeypatch):
         """Defekte config.json: als *.broken gesichert, mit Defaults
@@ -1181,3 +1231,82 @@ class TestFirstStartConfigProtection:
         broken = tmp_path / "config.json.broken"
         assert broken.exists()
         assert broken.read_text() == "{not json at all"
+
+
+def test_upstream_delete_cleans_profile_refs(tmp_path):
+    """DELETE /api/upstreams/{name} räumt Profil-Referenzen auf (Schritt 11).
+
+    Betroffen: upstreams (Allowlist), tool_states-Keys ("upstream:tool")
+    und skill_server.
+    """
+    tool_state = tmp_path / "tool_state.json"
+    tool_state.write_text(json.dumps({
+        "srv": {"disabled_tools": ["foo"], "search_tools": []},
+        "other": {"disabled_tools": [], "search_tools": []},
+    }))
+    config_file = tmp_path / "config.json"
+    cfg = GatewayConfig()
+    cfg.upstreams = [
+        UpstreamConfig(name="srv", transport="streamable_http", url="http://x/mcp", enabled=False),
+        UpstreamConfig(name="other", transport="streamable_http", url="http://y/mcp", enabled=False),
+    ]
+    from config import MCPProfile
+    cfg.mcp_profiles = [
+        MCPProfile(
+            name="tok1",
+            upstreams=["srv", "other"],
+            tool_states={"srv:foo": "disabled", "other:baz": "active"},
+            skill_server="srv",
+        )
+    ]
+    gw = Gateway(cfg)
+    app = build_web_app(gw)
+    with patch("gateway.TOOL_STATE_PATH", tool_state), \
+         patch("gateway.CONFIG_PATH", config_file):
+        with TestClient(app) as client:
+            client.post("/login", data={"username": "admin", "password": "changeme"},
+                        headers={"Origin": "http://testserver"})
+            resp = client.delete("/api/upstreams/srv",
+                                 headers={"Origin": "http://testserver"})
+            assert resp.status_code == 200
+    # Upstream weg
+    assert all(u.name != "srv" for u in cfg.upstreams)
+    # tool_state.json: Eintrag gelöscht
+    state = json.loads(tool_state.read_text())
+    assert "srv" not in state
+    assert "other" in state
+    # Profil-Referenzen bereinigt
+    # Phase 2: Interner Skill-Server ist immer in der Allowlist
+    prof = cfg.mcp_profiles[0]
+    assert prof.upstreams == ["other", "internal-skills"]
+    assert prof.tool_states == {"other:baz": "active"}
+    assert prof.skill_server == ""
+
+
+def test_upstream_rename_updates_skill_server(tmp_path):
+    """PUT mit new_name zieht auch skill_server-Mit Profile mit (Schritt 11)."""
+    tool_state = tmp_path / "tool_state.json"
+    tool_state.write_text(json.dumps({}))
+    config_file = tmp_path / "config.json"
+    cfg = GatewayConfig()
+    cfg.upstreams = [
+        UpstreamConfig(name="old_srv", transport="streamable_http", url="http://x/mcp", enabled=False),
+    ]
+    from config import MCPProfile
+    cfg.mcp_profiles = [
+        MCPProfile(name="tok1", upstreams=["old_srv"], skill_server="old_srv")
+    ]
+    gw = Gateway(cfg)
+    app = build_web_app(gw)
+    with patch("gateway.TOOL_STATE_PATH", tool_state), \
+         patch("gateway.CONFIG_PATH", config_file):
+        with TestClient(app) as client:
+            client.post("/login", data={"username": "admin", "password": "changeme"},
+                        headers={"Origin": "http://testserver"})
+            resp = client.put("/api/upstreams/old_srv", json={"new_name": "new_srv"},
+                              headers={"Origin": "http://testserver"})
+            assert resp.status_code == 200
+    prof = cfg.mcp_profiles[0]
+    # Phase 2: Interner Skill-Server ist immer in der Allowlist
+    assert prof.upstreams == ["new_srv", "internal-skills"]
+    assert prof.skill_server == "new_srv"

@@ -265,17 +265,18 @@ def test_mcp_tokens_stay_plaintext(db, tmp_path, monkeypatch):
     cfg_file = tmp_path / "cfg.json"
     monkeypatch.setattr(config, "CONFIG_PATH", cfg_file)
     cfg = config.GatewayConfig()
-    cfg.mcp_token = "mcp-token-plaintext-0123456789"
     cfg.metrics_token = "metrics-token-plaintext-0123456789"
-    cfg.profiles = {"p": {"token": "profile-token-plaintext"}}
+    cfg.mcp_profiles = [config.MCPProfile(name="p", token="profile-token-plaintext")]
     cfg.upstreams = [config.UpstreamConfig(
         name="u", transport="streamable_http", token="upstream-token-plaintext")]
     # save/load über config — Tokens unverändert (Klartext)
     config.save(cfg)
     cfg2 = config.load()
-    assert cfg2.mcp_token == "mcp-token-plaintext-0123456789"
     assert cfg2.metrics_token == "metrics-token-plaintext-0123456789"
-    assert cfg2.profiles["p"]["token"] == "profile-token-plaintext"
+    # Hinweis: config.load() fügt beim ersten Start ein Default-Profil hinzu
+    # (Schritt 7) — das "p"-Profil ist das zweite.
+    mp = next(x for x in cfg2.mcp_profiles if x.name == "p")
+    assert mp.token == "profile-token-plaintext"
     assert cfg2.upstreams[0].token == "upstream-token-plaintext"
     # Und: keine "enc:"-Präfixe in der gespeicherten config.json
     raw = cfg_file.read_text()

@@ -16,7 +16,7 @@ import pytest
 from fastapi.responses import Response
 
 from gateway import Gateway, GatewayConfig, build_web_app, hash_password
-from config import UpstreamConfig, NavProfile
+from config import UpstreamConfig, MCPProfile
 
 try:
     from playwright.sync_api import sync_playwright
@@ -60,7 +60,7 @@ def server(tmp_path_factory):
     cfg = GatewayConfig()
     cfg.upstreams = [UpstreamConfig(name="skills", transport="stdio",
                                     command="/bin/true", args=[])]
-    cfg.nav_profiles = [NavProfile(name="test", upstreams=["skills"])]
+    cfg.mcp_profiles = [MCPProfile(name="test", upstreams=["skills"])]
     gw = Gateway(cfg)
     app = build_web_app(gw)
 

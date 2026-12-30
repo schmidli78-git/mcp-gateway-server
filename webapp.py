@@ -74,7 +74,7 @@ def build_web_app(gateway: Gateway) -> FastAPI:
     from routes.auth import router as auth_router, _session_cleanup, _log_cleanup
     from routes.settings import router as settings_router
     from routes.upstreams import router as upstreams_router
-    from routes.profiles import router as profiles_router
+    from routes.mcp_profiles import router as mcp_profiles_router
     from routes.agent import router as agent_router
     from routes.analysis import router as analysis_router
     from routes.chat import router as chat_router
@@ -89,7 +89,7 @@ def build_web_app(gateway: Gateway) -> FastAPI:
     app.include_router(auth_router)
     app.include_router(settings_router)
     app.include_router(upstreams_router)
-    app.include_router(profiles_router)
+    app.include_router(mcp_profiles_router)
     app.include_router(agent_router)
     app.include_router(analysis_router)
     app.include_router(chat_router)

@@ -37,7 +37,7 @@ python main.py
 
 Beim ersten Start ohne Konfiguration werden:
 
-- `mcp_token` und `metrics_token` zufällig generiert und in
+- `metrics_token` zufällig generiert und in
   `config.json` persistiert,
 - ein `admin`-Benutzer angelegt (`must_change_password=true`). Die
   Setup-Maske verlangt beim ersten Aufruf der Web-UI ein neues Passwort

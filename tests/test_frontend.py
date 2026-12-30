@@ -129,10 +129,10 @@ def server(tmp_path_factory):
     cfg = GatewayConfig()
     # Ein Upstream + Nav-Profil, damit die Statistik-Seite (und die
     # Profil-Reiter) im Browser-Test erreichbar sind (B5).
-    from config import UpstreamConfig, NavProfile
+    from config import UpstreamConfig, MCPProfile
     cfg.upstreams = [UpstreamConfig(name="skills", transport="stdio",
                                     command="/bin/true", args=[])]
-    cfg.nav_profiles = [NavProfile(name="test", upstreams=["skills"])]
+    cfg.mcp_profiles = [MCPProfile(name="test", upstreams=["skills"])]
     gw = Gateway(cfg)
     app = build_web_app(gw)
 
@@ -194,13 +194,13 @@ def test_page_loads_without_js_errors(server, session_cookie):
         # support_enabled UND chat_display_mode === 'content') und wird
         # hier nicht erwartet; Nav-Profile/Statistiken sind dynamisch.
         # Nav-Eintraege mit data-page-Attribut erfassen (Nav-Profil-
-        # Eintraege haben data-page="navprofile:<name>").
+        # Eintraege haben data-page="mcpprofile:<name>").
         nav_items = page.locator(".nav-item[data-page]")
         labels = []
         for i in range(nav_items.count()):
             el = nav_items.nth(i)
             dp = el.get_attribute("data-page") or ""
-            if dp.startswith("navprofile:"):
+            if dp.startswith("mcpprofile:"):
                 continue  # Nav-Profil-Gruppe (dynamisch) ausblenden
             labels.append(el.text_content().strip())
         expected = ["Startseite", "System", "Hilfe"]
@@ -436,20 +436,20 @@ def test_no_horizontal_scroll_375(server, session_cookie):
             client_w = page.evaluate("document.documentElement.clientWidth")
             assert scroll_w <= client_w, f"Horizontaler Scroll bei {name}: {scroll_w} > {client_w}"
 
-        # B5: Statistik-Seite (Nav-Profil) bei 375 px — keine horizontaler
+        # B5: Statistik-Seite (MCP-Profil) bei 375 px — keine horizontaler
         # Scroll der Seite; die Tabellen scrollen innerhalb ihrer .table-wrap.
         page.click("#menu-btn")
         page.wait_for_timeout(300)
-        page.evaluate("document.querySelector('.nav-item[data-page=\"navprofile\"]')?.click()")
+        page.evaluate("document.querySelector('.nav-item[data-page=\"mcpprofile\"]')?.click()")
         page.wait_for_timeout(300)
-        page.evaluate("activateTab('navprofile:test:stats')")
+        page.evaluate("activateTab('mcpprofile:test:stats')")
         page.wait_for_timeout(1500)
         scroll_w = page.evaluate("document.documentElement.scrollWidth")
         client_w = page.evaluate("document.documentElement.clientWidth")
         assert scroll_w <= client_w, f"Horizontaler Scroll bei Statistik-Seite: {scroll_w} > {client_w}"
         # Profil-Reiter bedienbar: alle Tabs sichtbar und klickbar.
         tabs = page.evaluate("""() => {
-            const tabs = document.querySelectorAll('#nav-profile-pages .nav-profile-tab');
+            const tabs = document.querySelectorAll('#mcp-profile-pages .mcp-profile-tab');
             return Array.from(tabs).every(t => t.offsetParent !== null);
         }""")
         assert tabs, "Profil-Reiter nicht bedienbar bei 375 px"
@@ -528,8 +528,8 @@ def test_translation_keys_parity_and_usage():
     for m in re.finditer(r"(?<![a-zA-Z0-9_])t\(['\"]([a-z_]+)['\"]", login_text):
         used_keys.add('login.' + m.group(1))
 
-    # Dynamisch gebildete Schluessel (z.B. t('nav_profile.' + sub)) erzeugen
-    # Prefixe wie 'nav_profile.' — diese sind keine echten Schluessel.
+    # Dynamisch gebildete Schluessel (z.B. t('mcp_profile.' + sub)) erzeugen
+    # Prefixe wie 'mcp_profile.' — diese sind keine echten Schluessel.
     used_keys = {k for k in used_keys if not k.endswith('.')}
     missing = used_keys - de_keys
     assert not missing, f"Fehlende Schluessel in de.json: {sorted(missing)}"
@@ -610,8 +610,8 @@ def test_overview_filters_disabled_tool(server, session_cookie):
 
         # Mock-Daten injizieren: Upstream mit zwei Tools, eines davon
         # im Profil als 'disabled' markiert.
-        # _allUpstreams ist var (window), _navProfiles ist let (nicht window).
-        # Deshalb _navProfiles direkt manipulieren.
+        # _allUpstreams ist var (window), _mcpProfiles ist let (nicht window).
+        # Deshalb _mcpProfiles direkt manipulieren.
         page.evaluate("""() => {
             _allUpstreams = [
                 {
@@ -622,7 +622,7 @@ def test_overview_filters_disabled_tool(server, session_cookie):
                     ]
                 }
             ];
-            _navProfiles = [
+            _mcpProfiles = [
                 {
                     name: 'test',
                     upstreams: ['test-upstream'],
@@ -630,25 +630,25 @@ def test_overview_filters_disabled_tool(server, session_cookie):
                 }
             ];
             // ensure the overview container exists
-            var container = document.getElementById('navp-tools-test');
+            var container = document.getElementById('mcpp-tools-test');
             if (!container) {
                 var div = document.createElement('div');
-                div.id = 'navp-tools-test';
+                div.id = 'mcpp-tools-test';
                 document.body.appendChild(div);
             }
-            renderNavProfileOverview('test');
+            renderMcpProfileOverview('test');
         }""")
 
         # tool_b (disabled via tool_states) darf nicht erscheinen
         tool_b_visible = page.evaluate("""() => {
-            var container = document.getElementById('navp-tools-test');
+            var container = document.getElementById('mcpp-tools-test');
             return container ? container.textContent.includes('tool_b') : false;
         }""")
         assert not tool_b_visible, "tool_b (disabled im Profil) erscheint in der Übersicht"
 
         # tool_a (active) muss erscheinen
         tool_a_visible = page.evaluate("""() => {
-            var container = document.getElementById('navp-tools-test');
+            var container = document.getElementById('mcpp-tools-test');
             return container ? container.textContent.includes('tool_a') : false;
         }""")
         assert tool_a_visible, "tool_a (active) fehlt in der Übersicht"

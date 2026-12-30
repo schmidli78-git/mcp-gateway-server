@@ -214,16 +214,17 @@ def collect_context(gateway, scope: str, profile: str, server: str, tool: str, s
     disabled_by_profile = set()
     navp_states = {}
     if profile:
-        # Nav-Profil (Allowlist + tool_states) hat Vorrang vor App-Profil
-        np = next((x for x in gw_cfg.nav_profiles if x.name == profile), None)
-        if np:
-            allowed = set(np.upstreams or [])
+        # MCPProfile (Allowlist + tool_states) hat Vorrang vor App-Profil
+        mp = next((x for x in gw_cfg.mcp_profiles if x.name == profile), None)
+        if mp:
+            allowed = set(mp.upstreams or [])
             disabled_by_profile = {u.name for u in gw_cfg.upstreams if u.name not in allowed}
-            navp_states = dict(getattr(np, "tool_states", {}) or {})
+            navp_states = dict(getattr(mp, "tool_states", {}) or {})
         else:
-            p = gw_cfg.profiles.get(profile)
+            p = next((x for x in gw_cfg.mcp_profiles if x.name == profile), None)
             if p:
-                disabled_by_profile = set(p.get("upstreams_disabled") or [])
+                allowed = set(p.upstreams or [])
+                disabled_by_profile = {u.name for u in gw_cfg.upstreams if u.name not in allowed}
     if want_tools:
         # Overrides einmal laden (eine DB-Abfrage); bei Fehler leer.
         try:
@@ -291,18 +292,18 @@ def collect_context(gateway, scope: str, profile: str, server: str, tool: str, s
                 "description": s.description,
                 "body": body,
             })
-    # Systemprompt: Nav-Profil-Systemprompt (Vorrang), sonst
+    # Systemprompt: MCPProfile-Systemprompt (Vorrang), sonst
     # App-Profil-Systemprompt, sonst Support-Systemprompt
     if want_system:
         sys_prompt = ""
         if profile:
-            np = next((x for x in gw_cfg.nav_profiles if x.name == profile), None)
-            if np and getattr(np, "system_prompt", ""):
-                sys_prompt = np.system_prompt
+            mp = next((x for x in gw_cfg.mcp_profiles if x.name == profile), None)
+            if mp and getattr(mp, "system_prompt", ""):
+                sys_prompt = mp.system_prompt
             else:
-                p = gw_cfg.profiles.get(profile)
-                if p and p.get("system_prompt"):
-                    sys_prompt = p["system_prompt"]
+                p = next((x for x in gw_cfg.mcp_profiles if x.name == profile), None)
+                if p and p.system_prompt:
+                    sys_prompt = p.system_prompt
         if not sys_prompt:
             sys_prompt = skills_agent.MODES["support"]["system"]
         entries.append({"id": "system_prompt", "name": "system_prompt", "body": sys_prompt})
@@ -681,14 +682,14 @@ async def api_agent_analysis(request: Request):
         raise HTTPException(403, {"error": "Der Optimierer benötigt den aktivierten Assistenten."})
 
     # Modell pro Kontext aufloesen: im Profil-Kontext das
-    # analysis_profile_id des Nav-Profils, sonst das globale
+    # analysis_profile_id des MCP-Profils, sonst das globale
     # Standard-LLM-Profil (primary_profile_id) als Fallback.
-    nav_profile_name = str(body.get("nav_profile", "")).strip()
+    mcp_profile_name = str(body.get("mcp_profile", "")).strip()
     profile = None
-    if nav_profile_name:
-        np = next((x for x in gateway.config.nav_profiles if x.name == nav_profile_name), None)
-        if np and np.analysis_profile_id is not None:
-            p = agent_settings.get_profile_internal(np.analysis_profile_id)
+    if mcp_profile_name:
+        mp = next((x for x in gateway.config.mcp_profiles if x.name == mcp_profile_name), None)
+        if mp and mp.analysis_profile_id is not None:
+            p = agent_settings.get_profile_internal(mp.analysis_profile_id)
             if p and p["enabled"]:
                 profile = p
     if profile is None:
@@ -698,15 +699,15 @@ async def api_agent_analysis(request: Request):
     if not profile:
         raise HTTPException(409, {"error": "Kein gueltiges LLM-Profil konfiguriert."})
 
-    # Skill-Server des Nav-Profils: Grundlage für den Optimierer.
+    # Skill-Server des MCP-Profils: Grundlage für den Optimierer.
     # Der Skill-Server-Name wird als 'server'-Filter an die
     # Datensammlung übergeben (nur Tools dieses Servers werden
     # analysiert), wenn kein expliziter server-Parameter gesetzt ist.
     skill_server = ""
-    if nav_profile_name:
-        np = next((x for x in gateway.config.nav_profiles if x.name == nav_profile_name), None)
-        if np:
-            skill_server = getattr(np, "skill_server", "") or ""
+    if mcp_profile_name:
+        mp = next((x for x in gateway.config.mcp_profiles if x.name == mcp_profile_name), None)
+        if mp:
+            skill_server = getattr(mp, "skill_server", "") or ""
     if not server and skill_server:
         server = skill_server
 

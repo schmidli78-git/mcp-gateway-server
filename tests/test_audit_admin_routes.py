@@ -106,22 +106,26 @@ def test_upstream_delete_writes_audit_entry(tmp_path):
 
 
 def test_profile_create_writes_audit_entry(tmp_path):
-    """POST /api/profiles schreibt einen admin-Eintrag."""
+    """POST /api/mcp-profiles schreibt einen admin-Eintrag."""
     cfg = GatewayConfig()
+    # Upstream konfigurieren (die neue API validiert upstreams gegen
+    # bekannte Upstream-Namen; leer = keine Upstreams konfiguriert).
+    from config import UpstreamConfig
+    cfg.upstreams = [UpstreamConfig(name="srv", transport="streamable_http", url="http://x/mcp")]
     gw = Gateway(cfg)
     app = webapp.build_web_app(gw)
 
     with TestClient(app) as client:
         _login(client)
-        resp = client.post("/api/profiles",
-                           json={"name": "prof1", "description": "test"},
+        resp = client.post("/api/mcp-profiles",
+                           json={"name": "prof1", "description": "test", "upstreams": ["srv"]},
                            headers={"Origin": "http://testserver"})
         assert resp.status_code == 200
 
     entries = _admin_entries()
     assert len(entries) >= 1
     entry = entries[-1]
-    assert entry["action"] == "profile_create"
+    assert entry["action"] == "mcp_profile_create"
     assert entry["target"] == "prof1"
 
 
@@ -166,14 +170,18 @@ def test_audit_redacts_by_field_name(tmp_path):
 def test_audit_keeps_long_names_visible(tmp_path):
     """Lange Namen/Pfade ohne Leerzeichen bleiben sichtbar (nicht maskiert)."""
     cfg = GatewayConfig()
+    # Upstream konfigurieren (die neue API validiert upstreams gegen
+    # bekannte Upstream-Namen).
+    from config import UpstreamConfig
+    cfg.upstreams = [UpstreamConfig(name="srv", transport="streamable_http", url="http://x/mcp")]
     gw = Gateway(cfg)
     app = webapp.build_web_app(gw)
 
     with TestClient(app) as client:
         _login(client)
         long_name = "a" * 30  # 30 Zeichen, kein Leerzeichen
-        resp = client.post("/api/profiles",
-                           json={"name": long_name, "description": "d"},
+        resp = client.post("/api/mcp-profiles",
+                           json={"name": long_name, "description": "d", "upstreams": ["srv"]},
                            headers={"Origin": "http://testserver"})
         assert resp.status_code == 200
 

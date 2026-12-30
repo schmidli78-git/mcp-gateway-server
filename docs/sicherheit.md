@@ -40,11 +40,11 @@ der direkte Client in `trusted_proxies` liegt (kein XFH-Spoofing).
 
 ## MCP-Authentifizierung
 
-Der MCP-Endpunkt `/mcp` wird über das Bearer-Token (`mcp_token` aus
-`config.json`) authentifiziert, nicht über die UI-Session. Das Token wird
-bei leerem Platzhalter oder zu kurzem Wert (< 24 Zeichen) neu generiert und
-persistiert. Bekannte Platzhalter (`original-token`, `changeme`) werden
-abgelehnt.
+Der MCP-Endpunkt `/mcp` wird über das Bearer-Token eines MCP-Profils
+(`config.json` → `mcp_profiles[].token`) authentifiziert, nicht über die
+UI-Session. Jeder Token gehört genau einem MCP-Profil; es gibt keinen
+globalen Token-Fallback. Ungültige und fehlende Tokens werden abgewiesen.
+Alle Tool-Berechtigungen werden gegen das zugeordnete Profil geprüft.
 
 ## Security-Header
 

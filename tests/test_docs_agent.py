@@ -8,7 +8,7 @@ Prueft:
 - Alle Dokumente sind sichtbar (das Gateway hat keine Rollen)
 - Unbekannte id
 - Cache wird bei geinderter Datei neu geladen
-- api_reference findet 'Profil anlegen' -> POST /api/profiles
+- api_reference findet 'Profil anlegen' -> POST /api/mcp-profiles
 - api_reference zeigt alle Routen ausser /static und den OpenAPI-Routen
 - tool_catalog zeigt Override-Text; kein Token im Ergebnis
 """
@@ -246,10 +246,10 @@ def test_read_doc_section_list(tmp_path, monkeypatch):
 # --------------------------------------------------------------------------
 
 def test_api_reference_profile_anlegen():
-    """api_reference findet 'Profil anlegen' -> POST /api/profiles."""
+    """api_reference findet 'Profil anlegen' -> POST /api/mcp-profiles."""
     app = FastAPI()
 
-    @app.post("/api/profiles")
+    @app.post("/api/mcp-profiles")
     async def create_profile():
         """Profil anlegen."""
         pass
@@ -261,8 +261,8 @@ def test_api_reference_profile_anlegen():
     results = docs_agent.api_reference("Profil anlegen", app)
     assert len(results) > 0
     paths = [r["path"] for r in results]
-    assert "/api/profiles" in paths
-    methods = [r["method"] for r in results if r["path"] == "/api/profiles"]
+    assert "/api/mcp-profiles" in paths
+    methods = [r["method"] for r in results if r["path"] == "/api/mcp-profiles"]
     assert "POST" in methods
 
 
@@ -270,7 +270,7 @@ def test_api_reference_required_fields():
     """api_reference enthält Pflichtfelder."""
     app = FastAPI()
 
-    @app.post("/api/profiles")
+    @app.post("/api/mcp-profiles")
     async def create_profile(payload: dict):
         pass
 
@@ -284,7 +284,7 @@ def test_api_reference_excludes_static_and_openapi():
     """api_reference zeigt alle Routen ausser /static und den OpenAPI-Routen."""
     app = FastAPI()
 
-    @app.get("/api/profiles")
+    @app.get("/api/mcp-profiles")
     async def list_profiles():
         pass
 
@@ -294,7 +294,7 @@ def test_api_reference_excludes_static_and_openapi():
 
     results = docs_agent.api_reference("profiles", app, limit=10)
     paths = [r["path"] for r in results]
-    assert "/api/profiles" in paths
+    assert "/api/mcp-profiles" in paths
     assert not any(p.startswith("/static") for p in paths)
     assert not any(p.startswith("/openapi") for p in paths)
     # Kein Rollenfeld mehr in den Ergebnissen
@@ -332,7 +332,7 @@ def test_tool_catalog_override_text():
     class FakeGateway:
         def __init__(self):
             self.upstreams = {"srv": FakeUpstream("srv", [FakeTool("test_tool", "Original")])}
-            self.config = type("C", (), {"profiles": {}})()
+            self.config = type("C", (), {"mcp_profiles": []})()
 
         def tool_allowed(self, profile, name, up_name, tool_name=None, direct=False):
             return True
@@ -366,7 +366,8 @@ def test_tool_catalog_no_token():
     class FakeGateway:
         def __init__(self):
             self.upstreams = {"srv": FakeUpstream("srv", [FakeTool("test_tool", "Desc")])}
-            self.config = type("C", (), {"profiles": {"p1": {"token": "secret-token-123"}}})()
+            from config import MCPProfile
+            self.config = type("C", (), {"mcp_profiles": [MCPProfile(name="p1", token="secret-token-123")]})()
 
         def tool_allowed(self, profile, name, up_name, tool_name=None, direct=False):
             return True

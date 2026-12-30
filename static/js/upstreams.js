@@ -16,13 +16,13 @@ async function loadUpstreams() {
     updateStatusBar(ups);
     // Alte Server-Seite entfernt — Nav-Profil-Tools aktualisieren,
     // wenn ein Profil aktiv ist
-    if (_activeNavProfile) renderNavProfileLists();
+    if (_activeMcpProfile) renderMcpProfileLists();
     // Nav-Profile nur neu rendern, wenn sich die Upstream-Liste geändert hat
     // (sonst würde der 10s-Refresh die Navigation stören)
     const names = ups.map(u => u.name).sort().join(',');
     if (names !== _lastUpstreamNames) {
       _lastUpstreamNames = names;
-      renderNavProfiles();
+      renderMcpProfiles();
       updateHomeHints();
     }
   } catch (e) {

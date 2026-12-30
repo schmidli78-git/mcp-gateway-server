@@ -11,7 +11,7 @@ nutzen darf. Profile liegen in `config.json` unter `profiles`; der Name ist
 der Schlüssel im Dict. Jedes Profil hat ein eigenes `token`, mit dem sich
 ein Client authentisiert.
 
-Profile werden in der Web-UI über `POST /api/profiles` angelegt. Der Name
+Profile werden in der Web-UI über `POST /api/mcp-profiles` angelegt. Der Name
 muss 1–64 Zeichen lang sein (`^[A-Za-z0-9_-]{1,64}$`) und darf nicht schon
 existieren. Beim Anlegen wird automatisch ein Token generiert
 (`secrets.token_urlsafe(24)`) und zurückgegeben.
@@ -43,7 +43,7 @@ verfügbar.
 
 ## Token-Verwaltung
 
-- `POST /api/profiles/{name}/regenerate-token` erzeugt ein neues Token.
+- `POST /api/mcp-profiles/{name}/regenerate-token` erzeugt ein neues Token.
 - Tokens werden in der Web-UI nie im Klartext angezeigt, sondern nur
   maskiert (die letzten 4 Zeichen).
 - Das Profil-`token` identifiziert den MCP-Client; ohne gültiges Token ist

@@ -75,7 +75,7 @@ async function initOptimizerPanel(prefix) {
   let currentProfile = null;
   try {
     // Nav-Profile (Navigation + LLM-Zuordnung) statt App-Profile
-    const res = await api('/api/nav-profiles');
+    const res = await api('/api/mcp-profiles');
     profiles = res.profiles || [];
     profileSelect.innerHTML = '<option value="" disabled>— Profil wählen —</option>' +
       profiles.map(p => `<option value="${escAttr(p.name)}">${escHtml(p.name)}</option>`).join('');
@@ -442,7 +442,7 @@ async function runOptimizerAnalysis() {
       extra: extra,
     };
     // Nav-Profil-Kontext: Analyse-Modell des Profils verwenden
-    if (_activeNavProfile) body.nav_profile = _activeNavProfile;
+    if (_activeMcpProfile) body.mcp_profile = _activeMcpProfile;
     const res = await api('/api/agent/analysis', {
       method: 'POST',
       body: JSON.stringify(body),

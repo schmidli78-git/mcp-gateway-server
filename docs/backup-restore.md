@@ -7,7 +7,7 @@ Alle zustandsbehafteten Dateien liegen unter `/var/lib/mcp-gateway`
 
 | Datei | Inhalt |
 |-------|--------|
-| `config.json` | Konfiguration inkl. `mcp_token`, `metrics_token`, Profil- und Upstream-Tokens |
+| `config.json` | Konfiguration inkl. `metrics_token`, MCP-Profil- und Upstream-Tokens |
 | `users.json` | Benutzerkonten (Passwort-Hashes) |
 | `sessions.json` | Aktive Web-UI-Sessions |
 | `tool_state.json` | Tool-Deaktivierungen/Such-Tools pro Upstream |

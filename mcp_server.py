@@ -28,23 +28,25 @@ def _current_profile(gateway):
 def _profile_name(gateway, profile) -> str:
     """Profilname aus Token ermitteln; 'main' ohne Profil.
 
-    Profile haben keinen "name"-Key; der Name ist der Key im profiles-Dict.
+    MCPProfile trägt den Namen direkt als Feld.
     """
     if profile is None:
         return "main"
-    token = _get_token()
-    for name, pdata in gateway.config.profiles.items():
-        if pdata.get("token") == token:
-            return name
-    # Nav-Profile: Adapter-Dict trägt den Namen direkt
-    nav_name = profile.get("name")
-    if nav_name:
-        return nav_name
-    return "?"
+    # MCPProfile-Objekt: name-Feld direkt
+    if hasattr(profile, "name"):
+        return profile.name or "?"
+    # Dict (temporaler Adapter): name-Key
+    return profile.get("name", "?") or "?"
 
 GATEWAY_NAME = "mcp-gateway"
-GATEWAY_VERSION = "0.1.4"
+GATEWAY_VERSION = "0.1.5"
 META_TOOL_NAMES = frozenset({"search_tools", "execute_tool", "list_servers", "list_skills"})
+
+# SEP-2640 Skills Extension identifier
+SKILLS_EXTENSION_ID = "io.modelcontextprotocol/skills"
+
+# Interner Skill-Server: protected, nicht löschbar/umbenennbar/deaktivierbar
+INTERNAL_SKILL_SERVER = "internal-skills"
 
 
 async def build_mcp_server(gateway) -> Server:
@@ -169,10 +171,7 @@ async def build_mcp_server(gateway) -> Server:
             # Profil-aware: nur Server anzeigen, für die das Profil Zugriff hat
             info = {}
             for n, up in gateway.upstreams.items():
-                # Prüfen ob Server im Profil deaktiviert ist
-                if profile and n in (profile.get("upstreams_disabled") or []):
-                    continue
-                # Tool-Zählung: nur erlaubte Tools
+                # Tool-Zählung: nur erlaubte Tools (tool_allowed prüft die Allowlist)
                 allowed_tools = 0
                 for t in up.tools:
                     if gateway.tool_allowed(profile, t.name, n, tool_name=t.name, direct=True):
@@ -202,5 +201,210 @@ async def build_mcp_server(gateway) -> Server:
         
         raise ValueError(f"unknown gateway tool: {name}")
     
-    return Server(GATEWAY_NAME, version=GATEWAY_VERSION,
-                  on_list_tools=on_list_tools, on_call_tool=on_call_tool)
+    # Phase 2.1: SEP-2640 Skills Extension (skills/list, skills/get, resources/read)
+    from mcp.shared.exceptions import MCPError
+    from mcp_types import INVALID_PARAMS
+
+    async def on_skills_list(ctx, params) -> dict:
+        """List available skills (SEP-2640 skills/list).
+
+        Antwortformat gemäß SEP-2640:
+        {resultType: "complete", skills: [{uri, frontmatter, resources: [{uri, digest, size}]}], nextCursor?}
+        Pagination: cursor/nextCursor, Einträge werden nie über Seiten gesplittet.
+        """
+        import skills_agent
+        profile = _current_profile(gateway)
+        skills = skills_agent.discover_skills()
+        # Filter by profile permission
+        allowed = {name: s for name, s in skills.items()
+                   if skills_agent.skill_allowed(profile, name)}
+
+        # SEP-2640 Entries bauen (mit Limits-Check)
+        entries = []
+        for s in allowed.values():
+            entry = skills_agent.build_skill_entry(s)
+            if entry is not None:
+                entries.append(entry)
+
+        # Pagination: cursor-basiert, Einträge atomar
+        cursor = getattr(params, "cursor", None)
+        page_size = 50  # Einträge pro Seite
+        if cursor:
+            try:
+                offset = int(cursor)
+            except (ValueError, TypeError):
+                offset = 0
+        else:
+            offset = 0
+        page = entries[offset:offset + page_size]
+        next_cursor = None
+        if offset + page_size < len(entries):
+            next_cursor = str(offset + page_size)
+
+        result = {
+            "resultType": "complete",
+            "skills": page,
+        }
+        if next_cursor:
+            result["nextCursor"] = next_cursor
+        return result
+
+    async def on_skills_get(ctx, params) -> dict:
+        """Get a specific skill (SEP-2640 skills/get).
+
+        params.uri: URI der SKILL.md (z.B. skill://pdf-processing/SKILL.md)
+        Antwort: {resultType: "complete", skill: {uri, frontmatter, resources}}
+        Fehler: -32602 (INVALID_PARAMS) für unbekannte/deaktivierte Skills.
+        """
+        import skills_agent
+        profile = _current_profile(gateway)
+        uri = getattr(params, "uri", None)
+        if not uri:
+            raise MCPError(code=INVALID_PARAMS, message="params.uri required")
+
+        # URI in Skill-Name und Pfad auflösen
+        # URI-Form: skill://<skill-path>/SKILL.md
+        if not uri.startswith("skill://"):
+            raise MCPError(code=INVALID_PARAMS, message=f"invalid skill URI scheme: {uri}")
+        path = uri[len("skill://"):]
+        # Letztes Segment muss SKILL.md sein
+        if not path.endswith("/SKILL.md") and path != "SKILL.md":
+            raise MCPError(code=INVALID_PARAMS, message=f"URI must point to SKILL.md: {uri}")
+        # Skill-Verzeichnis aus URI ableiten
+        skill_rel = path.rsplit("/SKILL.md", 1)[0] if "/" in path else ""
+        skill_dir = skills_agent.SKILLS_DIR / skill_rel if skill_rel else skills_agent.SKILLS_DIR
+
+        # Skill finden: discover_skills durchsuchen nach Pfad
+        skills = skills_agent.discover_skills()
+        found = None
+        for name, s in skills.items():
+            if s.path == skill_dir:
+                found = s
+                break
+        if found is None:
+            raise MCPError(code=INVALID_PARAMS, message=f"unknown skill: {uri}")
+
+        # Profile permission check
+        if not skills_agent.skill_allowed(profile, found.name):
+            raise MCPError(code=INVALID_PARAMS, message=f"skill '{found.name}' is not available for this profile")
+
+        entry = skills_agent.build_skill_entry(found)
+        if entry is None:
+            raise MCPError(code=INVALID_PARAMS, message=f"skill '{found.name}' exceeds SEP-2640 limits")
+
+        return {"resultType": "complete", "skill": entry}
+
+    async def on_read_resource(ctx, params) -> types.ReadResourceResult:
+        """Read a skill file via resources/read (SEP-2640).
+
+        Unterstützt skill://<skill-path>/<file> URIs.
+        Sicherheitsprüfungen: Profil, Path-Traversal, Symlinks, Limits.
+        """
+        import skills_agent
+        profile = _current_profile(gateway)
+        uri = params.uri
+        if not uri or not uri.startswith("skill://"):
+            raise MCPError(code=INVALID_PARAMS, message=f"unsupported resource URI: {uri}")
+
+        path = uri[len("skill://"):]
+        if not path:
+            raise MCPError(code=INVALID_PARAMS, message=f"empty skill URI: {uri}")
+
+        # Physischen Pfad ableiten
+        fpath = skills_agent.SKILLS_DIR / path
+
+        # Sicherheitsprüfungen
+        if not skills_agent._is_safe_path(fpath, skills_agent.SKILLS_DIR):
+            raise MCPError(code=INVALID_PARAMS, message=f"path traversal denied: {uri}")
+        if fpath.is_symlink():
+            raise MCPError(code=INVALID_PARAMS, message=f"symlink denied: {uri}")
+        if not fpath.is_file():
+            raise MCPError(code=INVALID_PARAMS, message=f"file not found: {uri}")
+
+        # Dateigröße prüfen
+        try:
+            size = fpath.stat().st_size
+        except OSError:
+            raise MCPError(code=INVALID_PARAMS, message=f"cannot stat: {uri}")
+        if size > skills_agent.MAX_SKILL_FILE_SIZE:
+            raise MCPError(code=INVALID_PARAMS, message=f"file too large: {uri}")
+
+        # Profil-Check: Skill-Berechtigung für den Skill dieses Pfades
+        # Finde den Skill, zu dem dieser Pfad gehört
+        skills = skills_agent.discover_skills()
+        skill_allowed = False
+        for name, s in skills.items():
+            try:
+                fpath.relative_to(s.path)
+                skill_allowed = skills_agent.skill_allowed(profile, name)
+                break
+            except ValueError:
+                continue
+        if not skill_allowed:
+            raise MCPError(code=INVALID_PARAMS, message=f"skill not available for this profile: {uri}")
+
+        # Datei lesen
+        try:
+            data = fpath.read_bytes()
+        except OSError as e:
+            raise MCPError(code=INVALID_PARAMS, message=f"cannot read: {uri}")
+
+        # MIME-Typ bestimmen
+        mime = "text/plain"
+        if path.endswith(".md"):
+            mime = "text/markdown"
+        elif path.endswith(".py"):
+            mime = "text/x-python"
+        elif path.endswith(".json"):
+            mime = "application/json"
+        elif path.endswith(".yaml") or path.endswith(".yml"):
+            mime = "text/yaml"
+
+        return types.ReadResourceResult(
+            contents=[types.TextResourceContents(
+                uri=uri,
+                mime_type=mime,
+                text=data.decode("utf-8", errors="replace"),
+            )]
+        )
+
+    async def on_list_resources(ctx, params) -> types.ListResourcesResult:
+        """List skill resources (SEP-2640 requires resources capability).
+
+        Listet alle Skill-Dateien als MCP-Ressourcen.
+        """
+        import skills_agent
+        profile = _current_profile(gateway)
+        skills = skills_agent.discover_skills()
+        resources = []
+        for name, s in skills.items():
+            if not skills_agent.skill_allowed(profile, name):
+                continue
+            entry = skills_agent.build_skill_entry(s)
+            if entry is None:
+                continue
+            for r in entry["resources"]:
+                resources.append(types.Resource(
+                    name=r["uri"].rsplit("/", 1)[-1],
+                    uri=r["uri"],
+                    mime_type="text/markdown" if r["uri"].endswith(".md") else "text/plain",
+                    size=r["size"],
+                ))
+        return types.ListResourcesResult(resources=resources)
+
+    server = Server(GATEWAY_NAME, version=GATEWAY_VERSION,
+                    on_list_tools=on_list_tools, on_call_tool=on_call_tool,
+                    on_list_resources=on_list_resources,
+                    on_read_resource=on_read_resource)
+
+    # Register skills extension methods (SEP-2640)
+    # skills/list: paginated params (cursor optional)
+    server.add_request_handler("skills/list", types.PaginatedRequestParams, on_skills_list)
+    # skills/get: uri required
+    server.add_request_handler("skills/get", types.ReadResourceRequestParams, on_skills_get)
+
+    # Advertise the skills extension capability (SEP-2640)
+    # Leeres Objekt: Extension unterstützt, keine optionalen Features (directoryRead=false)
+    server.extensions[SKILLS_EXTENSION_ID] = {}
+
+    return server

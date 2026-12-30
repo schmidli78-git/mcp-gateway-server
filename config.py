@@ -90,21 +90,73 @@ class UpstreamConfig:
 
 
 @dataclass
-class NavProfile:
-    """Nav-Profil: Auswahl der Upstreams + LLM-Zuordnung für Chat/Analyse.
+class MCPProfile:
+    """Einheitliches MCP-Profil (ersetzt NavProfile und das alte App-Profil-Dict).
 
-    Getrennt von den App-Profilen (config.profiles mit allow/deny/token),
-    die unverändert bleiben.
+    Vereinigt beide bisherigen Modelle:
+    - Zugriffskontrolle: allow/deny/deny_all, tool_states, upstreams (Allowlist)
+    - Navigation/LLM: chat_profile_id, analysis_profile_id, icon
+    - Verbindung: token (MCP-Token für /mcp/<token>)
+    - Beschreibung: description, system_prompt, skill_server
+
+    Vollständig serialisierbar (see to_dict/from_dict).
     """
     name: str
-    upstreams: list[str] = field(default_factory=list)  # Namen bekannter Upstreams
+    description: str = ""                # Freie Beschreibung (max. 200 Zeichen)
+    upstreams: list[str] = field(default_factory=list)  # Allowlist bekannter Upstreams
+    allow: list[str] = field(default_factory=list)      # Glob-Muster für erlaubte Tools
+    deny: list[str] = field(default_factory=list)       # Glob-Muster für verbotene Tools
+    deny_all: bool = False                                 # Nur allow-Liste wirksam
+    tool_states: dict[str, str] = field(default_factory=dict)  # "upstream:tool" -> active|search|disabled
+    skill_states: dict[str, str] = field(default_factory=dict)  # "skill-name" -> enabled|disabled (Phase 2)
+    icon: str = "i-star"                 # Symbol-ID aus dem Icon-Sprite (web_ui.html)
+    system_prompt: str = ""              # Systemprompt für den Chat (max. 8000 Zeichen)
+    skill_server: str = ""               # Skill-Server (Upstream-Name) — Grundlage für den Optimierer
     chat_profile_id: int | None = None   # LLM-Profil für den Chat (support-Modus)
     analysis_profile_id: int | None = None  # LLM-Profil für die Analyse (optimizer-Modus)
-    tool_states: dict[str, str] = field(default_factory=dict)  # "upstream:tool" -> active|search|disabled
-    icon: str = "i-star"                 # Symbol-ID aus dem Icon-Sprite (web_ui.html)
-    system_prompt: str = ""              # Systemprompt für den Chat dieses Profils
-    skill_server: str = ""               # Skill-Server (Upstream-Name) — Grundlage für den Optimierer
     token: str = ""                      # MCP-Token für /mcp/<token> (leer = kein Token)
+    is_default: bool = False             # Default-Profil: nicht umbenennbar/löschbar
+
+    def to_dict(self) -> dict:
+        """Vollständige Serialisierung (alle Felder)."""
+        return {
+            "name": self.name,
+            "description": self.description,
+            "upstreams": list(self.upstreams),
+            "allow": list(self.allow),
+            "deny": list(self.deny),
+            "deny_all": self.deny_all,
+            "tool_states": dict(self.tool_states),
+            "skill_states": dict(self.skill_states),
+            "icon": self.icon,
+            "system_prompt": self.system_prompt,
+            "skill_server": self.skill_server,
+            "chat_profile_id": self.chat_profile_id,
+            "analysis_profile_id": self.analysis_profile_id,
+            "token": self.token,
+            "is_default": self.is_default,
+        }
+
+    @staticmethod
+    def from_dict(data: dict) -> "MCPProfile":
+        """Deserialisierung aus Dict (robust: fehlende Felder -> Defaults)."""
+        return MCPProfile(
+            name=str(data.get("name", "")).strip(),
+            description=str(data.get("description") or "")[:200],
+            upstreams=[str(u) for u in (data.get("upstreams") or [])],
+            allow=[str(a) for a in (data.get("allow") or [])],
+            deny=[str(d) for d in (data.get("deny") or [])],
+            deny_all=bool(data.get("deny_all", False)),
+            tool_states={str(k): str(v) for k, v in (data.get("tool_states") or {}).items()},
+            skill_states={str(k): str(v) for k, v in (data.get("skill_states") or {}).items()},
+            icon=str(data.get("icon") or "").strip() or "i-star",
+            system_prompt=str(data.get("system_prompt") or "")[:8000],
+            skill_server=str(data.get("skill_server") or "").strip(),
+            chat_profile_id=int(data["chat_profile_id"]) if data.get("chat_profile_id") is not None else None,
+            analysis_profile_id=int(data["analysis_profile_id"]) if data.get("analysis_profile_id") is not None else None,
+            token=str(data.get("token") or "").strip(),
+            is_default=bool(data.get("is_default", False)),
+        )
 
 
 @dataclass
@@ -113,7 +165,6 @@ class GatewayConfig:
     host: str = "0.0.0.0"
     port: int = 8765
     upstreams: list[UpstreamConfig] = field(default_factory=list)
-    mcp_token: str = ""
     trust_proxy: bool = False
     mcp_allowed_networks: list[str] = field(default_factory=list)
     # CIDR-Netze von Reverse-Proxys, deren X-Forwarded-For/-Host vertraut wird.
@@ -129,10 +180,8 @@ class GatewayConfig:
     metrics_token: str = ""
     keepalive_interval: float = 30.0
     tool_call_timeout: float = 60.0  # Timeout für Tool-Aufrufe (Sekunden)
-    profiles: dict[str, dict[str, Any]] = field(default_factory=dict)
-    # Nav-Profiles (Navigation + LLM-Zuordnung), unabhängig von den
-    # App-Profilen (profiles).
-    nav_profiles: list[NavProfile] = field(default_factory=list)
+    # Einheitliche MCP-Profile (ersetzt profiles + nav_profiles).
+    mcp_profiles: list[MCPProfile] = field(default_factory=list)
 
 
 def load() -> GatewayConfig:
@@ -145,19 +194,7 @@ def load() -> GatewayConfig:
     cfg = GatewayConfig()
     cfg.host = data.get("host", "0.0.0.0")
     cfg.port = data.get("port", 8765)
-    # Platzhalter-/zu kurze Tokens ablehnen und neu generieren
-    # (einmal warnen, Wert wird nicht geloggt).
-    # Das generierte Token wird sofort persistiert, damit es
-    # bei Neustarts erhalten bleibt (nicht nur im Speicher).
-    token = data.get("mcp_token", "")
     token_was_generated = False
-    if is_placeholder_token(token):
-        if token:
-            log.warning("mcp_token ist ein bekannter Platzhalter oder zu kurz "
-                        "(< %d Zeichen) — wird neu generiert", MIN_TOKEN_LENGTH)
-        token = secrets.token_urlsafe(32)
-        token_was_generated = True
-    cfg.mcp_token = token
     # metrics_token: auch generieren wenn leer/Platzhalter
     metrics_token = data.get("metrics_token", "")
     if is_placeholder_token(metrics_token):
@@ -176,37 +213,15 @@ def load() -> GatewayConfig:
     cfg.audit_rate_limit_per_minute = int(data.get("audit_rate_limit_per_minute", 10))
     cfg.keepalive_interval = data.get("keepalive_interval", 30.0)
     cfg.tool_call_timeout = data.get("tool_call_timeout", 60.0)
-    cfg.profiles = data.get("profiles", {})
-
-    # Nav-Profile: robust laden (defekte Einträge werden übersprungen).
-    for np_data in data.get("nav_profiles", []) or []:
-        if not isinstance(np_data, dict):
+    # MCP-Profile: robust laden (defekte Einträge werden übersprungen).
+    for mp_data in data.get("mcp_profiles", []) or []:
+        if not isinstance(mp_data, dict):
             continue
-        name = str(np_data.get("name", "")).strip()
+        name = str(mp_data.get("name", "")).strip()
         if not name:
             continue
-        upstreams = [str(u) for u in (np_data.get("upstreams") or [])]
-        chat_pid = np_data.get("chat_profile_id")
-        analysis_pid = np_data.get("analysis_profile_id")
-        # Optionale Felder (Altbestand ohne diese Felder -> Defaults)
-        tool_states_raw = np_data.get("tool_states") or {}
-        tool_states = {str(k): str(v) for k, v in tool_states_raw.items()}
-        icon = str(np_data.get("icon") or "").strip() or "i-star"
-        system_prompt = str(np_data.get("system_prompt") or "")
-        skill_server = str(np_data.get("skill_server") or "").strip()
-        token = str(np_data.get("token") or "").strip()
-        cfg.nav_profiles.append(NavProfile(
-            name=name,
-            upstreams=upstreams,
-            chat_profile_id=int(chat_pid) if chat_pid is not None else None,
-            analysis_profile_id=int(analysis_pid) if analysis_pid is not None else None,
-            tool_states=tool_states,
-            icon=icon,
-            system_prompt=system_prompt,
-            skill_server=skill_server,
-            token=token,
-        ))
-    
+        cfg.mcp_profiles.append(MCPProfile.from_dict(mp_data))
+
     for up_data in data.get("upstreams", []):
         up = UpstreamConfig(
             name=up_data["name"],
@@ -228,7 +243,22 @@ def load() -> GatewayConfig:
             git_repo=up_data.get("git_repo", ""),
         )
         cfg.upstreams.append(up)
-    
+
+    # Default-Profil (Schritt 7): beim ersten Start automatisch anlegen.
+    # - Sicher generiertes Token
+    # - Alle bereits konfigurierten Upstreams (Allowlist)
+    # - Existiert auch ohne konfigurierte Upstreams
+    # - Nicht umbenennbar/löschbar (is_default=True)
+    # - Normales MCP-Profil, kein Sonderweg bei der Authentifizierung
+    if not any(mp.is_default for mp in cfg.mcp_profiles):
+        cfg.mcp_profiles.insert(0, MCPProfile(
+            name="Default",
+            upstreams=[u.name for u in cfg.upstreams],
+            token=secrets.token_urlsafe(24),
+            is_default=True,
+        ))
+        token_was_generated = True  # Default-Profil persistieren
+
     # Wenn Tokens generiert wurden: einmalig den VOLLSTAENDIGEN Zustand
     # persistieren (alle Werte sind jetzt geladen).
     if token_was_generated:
@@ -242,10 +272,6 @@ def save(cfg: GatewayConfig) -> None:
     data = {
         "host": cfg.host,
         "port": cfg.port,
-        # mcp_token wird persistiert (das generierte Token uebersteht
-        # Neustarts). Die GEPACKTE config.json enthaelt kein mcp_token —
-        # es wird beim ersten Start generiert und hier ergaenzt.
-        "mcp_token": cfg.mcp_token,
         "trust_proxy": cfg.trust_proxy,
         "mcp_allowed_networks": cfg.mcp_allowed_networks,
         "trusted_proxies": cfg.trusted_proxies,
@@ -255,21 +281,7 @@ def save(cfg: GatewayConfig) -> None:
         "metrics_token": cfg.metrics_token,
         "keepalive_interval": cfg.keepalive_interval,
         "tool_call_timeout": cfg.tool_call_timeout,
-        "profiles": cfg.profiles,
-        "nav_profiles": [
-            {
-                "name": np.name,
-                "upstreams": np.upstreams,
-                "chat_profile_id": np.chat_profile_id,
-                "analysis_profile_id": np.analysis_profile_id,
-                "tool_states": np.tool_states,
-                "icon": np.icon,
-                "system_prompt": np.system_prompt,
-                "skill_server": np.skill_server,
-                "token": np.token,
-            }
-            for np in cfg.nav_profiles
-        ],
+        "mcp_profiles": [mp.to_dict() for mp in cfg.mcp_profiles],
         "upstreams": [],
     }
     

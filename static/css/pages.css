@@ -45,7 +45,7 @@
    Ressourcen | Overrides | Protokolle) — gleiches Muster wie die
    Server-Sub-Tabs, eigene Klasse (kein Konflikt mit .server-tab-Handler)
    -------------------------------------------------------------------------- */
-.nav-profile-tab {
+.mcp-profile-tab {
   padding: 0.5rem 1rem;
   border-radius: 6px;
   cursor: pointer;
@@ -58,8 +58,8 @@
   display: inline-flex;
   align-items: center;
 }
-.nav-profile-tab:hover { background: var(--nav-active-bg); }
-.nav-profile-tab.active {
+.mcp-profile-tab:hover { background: var(--nav-active-bg); }
+.mcp-profile-tab.active {
   background: var(--primary);
   color: var(--primary-contrast);
   border-color: var(--primary);
@@ -97,7 +97,7 @@
 /* Barrierefreiheit (Q5): Tabs sind Buttons — Cursor und Font erben */
 button.agent-tab,
 button.server-tab,
-button.nav-profile-tab {
+button.mcp-profile-tab {
   font-family: inherit;
   cursor: pointer;
 }

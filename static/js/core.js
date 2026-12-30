@@ -492,6 +492,32 @@ const notify = (msg) => showToast(msg, false);
 const notifyError = (msg) => showToast(msg, true);
 
 let _confirmResolve = null;
+// Prompt-Dialog: Texteingabe (für Kopier-Dialog, Schritt 8)
+function showPrompt(message, placeholder) {
+  const prevFocus = document.activeElement;
+  let _promptResolveRef = null;
+  const m = openModal({
+    title: t('common.confirm'),
+    bodyHtml: `<p class="confirm-message"></p><input type="text" class="prompt-input" placeholder="">`,
+    buttons: [
+      { label: t('common.confirm'), primary: true, onClick: () => {
+        const val = m.body.querySelector('.prompt-input').value.trim();
+        m.close(val || null);
+      } },
+      { label: t('common.cancel'), onClick: () => m.close(null) },
+    ],
+    onClose: (result) => {
+      if (prevFocus && prevFocus.focus) prevFocus.focus();
+      const resolve = _promptResolveRef;
+      _promptResolveRef = null;
+      if (resolve) resolve(result);
+    },
+  });
+  m.body.querySelector('.confirm-message').textContent = message;
+  m.body.querySelector('.prompt-input').placeholder = placeholder || '';
+  return new Promise((resolve) => { _promptResolveRef = resolve; });
+}
+
 function showConfirm(message, onConfirm) {
   if (_confirmResolve) return; // bereits offen
   const prevFocus = document.activeElement;
@@ -570,4 +596,5 @@ function copyMcpUrl(text) {
 // Barrierefreiheit (Q5): showConfirm und openModal auf window exponieren,
 // damit sie von page.evaluate (Playwright-Tests) ausaccessible sind.
 window.showConfirm = showConfirm;
+window.showPrompt = showPrompt;
 window.openModal = openModal;

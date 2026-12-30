@@ -8,7 +8,7 @@
 // =========================================================================
 
 // Nav-Profil-Tabs: Listener wird bei jedem Render neu gesetzt
-// (siehe renderNavProfilePages) — kein statischer Handler nötig.
+// (siehe renderMcpProfilePages) — kein statischer Handler nötig.
 
 // Load users on page load
 document.addEventListener('DOMContentLoaded', function() {
@@ -60,7 +60,6 @@ on('save-anzeige-btn', 'click', saveAnzeige);
 // Buttons der Einstellungen (Event-Listener statt inline onclick)
 on('save-login-btn', 'click', saveLogin);
 
-on('rotate-token-btn', 'click', rotateToken);
 on('save-keepalive-btn', 'click', saveKeepalive);
 on('save-mcp-btn', 'click', saveMcpSettings);
 on('save-metrics-btn', 'click', saveMetricsToken);
@@ -68,7 +67,7 @@ on('generate-metrics-btn', 'click', generateMetricsToken);
 on('stats-table-limit', 'change', (e) => setStatsTableLimit(e.target.value));
 on('save-stats-limit-btn', 'click', saveStatsTableLimit);
 
-loadUpstreams(); loadSettings(); loadNavProfiles(); initHomeSteps(); loadReleaseNotes();
+loadUpstreams(); loadSettings(); loadMcpProfiles(); initHomeSteps(); loadReleaseNotes();
 // Prompts/Resources-Metadaten laden (für die Nav-Profil-Listen)
 loadPromptsResources();
 // Auto-Refresh nur wenn Tab sichtbar (Visibility-Check)
